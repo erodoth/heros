@@ -577,12 +577,12 @@ const ecoute = r => ({genre:'ecoute', t:'Écouter à la porte', r});
 const suite = s => [va('Continuer',s)];
 
 const scenes = {
-  veillee:{img:'veillee', recit:true, nom:'Veillée au village', titre:'Le Sorcier de la Montagne de Feu',
+  veillee:{img:'veillee', recit:true, nom:'Veillée au village', titre:'La Sorcière de la Montagne de Feu',
     indice:['Au village, on raconte que…',
       '• beaucoup sont partis, très peu sont revenus ;',
       '• le trésor dort dans un coffre fermé, dont des créatures gardent les clés ;',
       '• une rivière barre la route : gardez une pièce d’or pour le passeur ;',
-      '• le Sorcier tiendrait son pouvoir de cartes magiques, ou de gants de soie noire.'],
+      '• la Sorcière tiendrait son pouvoir de cartes magiques, ou de gants de soie noire.'],
     choix:[va('Préparer le départ','depart')]},
   depart:{img:'depart', nom:'Départ du village', creation:true, suivant:'montagne'},
   montagne:{img:'montagne', nom:'La montagne', indice:['Deux jours de marche : voici la Montagne au Sommet de Feu.'],
