@@ -570,6 +570,74 @@ return {
 
 </script>
 <script>
+/* Sons de porte : un seul fichier par porte, en boucle.
+   Étouffé quand la porte apparaît, plus net quand on écoute. */
+const Son = (function(){
+'use strict';
+const REGLAGE={sourd:{freq:900,volume:0.45}, net:{freq:18000,volume:1}};
+const CLE='son-coupe';
+let ctx=null, voulu=null, net=false, voix=null, coupe=false;
+const tampons={};
+try{coupe=!!localStorage.getItem(CLE);}catch(e){}
+
+function charger(nom){
+  if(!tampons[nom])tampons[nom]=fetch('sons/'+nom+'.mp3')
+    .then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
+    .then(b=>new Promise((ok,nok)=>ctx.decodeAudioData(b,ok,nok)))
+    .catch(()=>{delete tampons[nom];return null;});
+  return tampons[nom];
+}
+function taire(v){
+  const t=ctx.currentTime;
+  v.gain.gain.cancelScheduledValues(t);v.gain.gain.setTargetAtTime(0,t,0.08);
+  v.source.stop(t+0.5);
+}
+function regler(){
+  const r=net?REGLAGE.net:REGLAGE.sourd,t=ctx.currentTime;
+  voix.filtre.frequency.setTargetAtTime(r.freq,t,0.2);
+  voix.gain.gain.setTargetAtTime(r.volume,t,0.2);
+}
+function appliquer(){
+  if(!ctx)return;
+  const nom=coupe?null:voulu;
+  if(voix&&voix.nom!==nom){taire(voix);voix=null;}
+  if(!nom)return;
+  if(voix){regler();return;}
+  charger(nom).then(tampon=>{
+    if(!tampon||voix||coupe||voulu!==nom)return;
+    const source=ctx.createBufferSource(),filtre=ctx.createBiquadFilter(),gain=ctx.createGain();
+    source.buffer=tampon;source.loop=true;
+    filtre.type='lowpass';filtre.Q.value=0;filtre.frequency.value=(net?REGLAGE.net:REGLAGE.sourd).freq;
+    gain.gain.value=0;
+    source.connect(filtre);filtre.connect(gain);gain.connect(ctx.destination);
+    source.start();
+    voix={nom,source,filtre,gain};regler();
+  });
+}
+/* Le téléphone n’autorise le son qu’après un premier toucher. */
+function reveiller(){
+  if(!ctx){
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    ctx=new C();appliquer();
+  }
+  if(ctx.state!=='running'&&!document.hidden)ctx.resume().catch(()=>{});
+}
+for(const e of ['pointerdown','touchend','click','keydown'])document.addEventListener(e,reveiller,true);
+document.addEventListener('visibilitychange',()=>{
+  if(!ctx)return;
+  (document.hidden?ctx.suspend():ctx.resume()).catch(()=>{});
+});
+return {
+  jouer(nom,estNet){voulu=nom||null;net=!!estNet;appliquer();},
+  coupe:()=>coupe,
+  basculer(){coupe=!coupe;try{localStorage.setItem(CLE,coupe?'1':'');}catch(e){}appliquer();},
+  etat:()=>({voulu,net,coupe,contexte:ctx&&ctx.state,joue:voix&&voix.nom,
+    freq:voix&&voix.filtre.frequency.value,volume:voix&&voix.gain.gain.value,duree:voix&&voix.source.buffer.duration})
+};
+})();
+
+</script>
+<script>
 /* Données de l'aventure : zone 1 « Entrée et Farfadets ».
    Un autre livre = un autre fichier de données ; le moteur ne change pas.
    Tous les textes sont une rédaction propre au jeu. Les clés numériques sont les paragraphes. */
@@ -578,7 +646,8 @@ const AVENTURE = (function(){
 const farfadet = (nom,h,e) => ({nom,h,e});
 const G = 'Passage de gauche', D = 'Passage de droite';
 const va = (t,s,msg) => ({t,s,msg});
-const ecoute = r => ({genre:'ecoute', t:'Écouter à la porte', r});
+/* son : fichier sons/<nom>.mp3, étouffé devant la porte, plus net quand on écoute */
+const ecoute = (r,son) => ({genre:'ecoute', t:'Écouter à la porte', r, son});
 const suite = s => [va('Continuer',s)];
 
 const scenes = {
@@ -609,7 +678,7 @@ const scenes = {
     chance:{ok:[301,'Le garde continue de ronfler.'], nok:[248,'Un bruit sous votre pied : le garde ouvre les yeux !']}}]},
   248:{img:'p071', nom:'Le garde', indice:['Le garde se lève et cherche la corde d’alarme !'],
     combat:{ennemis:[farfadet('Farfadet',6,5)], victoire:301}},
-  301:{img:'p301', nom:'Porte de bois brut', actions:[ecoute('Un bruit qui ressemble à un ronflement.')],
+  301:{img:'p301', nom:'Porte de bois brut', actions:[ecoute('Un bruit qui ressemble à un ronflement.','p301')],
     choix:[va('Ouvrir la porte',82),va('Continuer',208)]},
   82:{img:'p082', nom:'La loge du veilleur', choix:[
     {t:'Voler la boîte sans bruit', chance:{ok:[147,'Le veilleur dort toujours.'], nok:[33,'Le veilleur se réveille en sursaut !']}},
@@ -626,7 +695,7 @@ const scenes = {
     combat:{ennemis:[{nom:'Serpent',h:5,e:2}], victoire:145}},
   145:{img:'p397', nom:'La clé de bronze', effets:{cha:1}, indice:['Une clé de bronze est tombée de la boîte.'],
     actions:[{genre:'prise', id:'cle', t:'Prendre la clé', effets:{cle:'soleil'}}], choix:[va('Quitter la pièce',363)]},
-  363:{img:'p363', nom:'Porte aux chants', actions:[ecoute('Des voix qui chantent fort et très faux.')],
+  363:{img:'p363', nom:'Porte aux chants', actions:[ecoute('Des voix qui chantent fort et très faux.','p363')],
     choix:[va('Entrer',370),va('Continuer',42)]},
   370:{img:'p370', nom:'Les chanteurs', choix:[va('Les attaquer',116),va('Refermer et filer',42,'Vous claquez la porte et courez dans le passage.')]},
   116:{img:'p370', nom:'Les ivrognes', indice:['Ils sont ivres : +1 à votre force d’attaque.'],
@@ -640,7 +709,7 @@ const scenes = {
 
   /* croisement et salle du chef */
   42:{img:'p042', nom:'Croisement', choix:[va(G,257),va(D,113)]},
-  257:{img:'p257', nom:'Porte aux cris', actions:[ecoute('Des cris de colère.')],
+  257:{img:'p257', nom:'Porte aux cris', actions:[ecoute('Des cris de colère.','p257')],
     choix:[va('Entrer',168),va('Rebrousser chemin',293)]},
   293:{passe:113, msg:'Vous revenez sur vos pas jusqu’à une bifurcation.'},
   168:{img:'p168', nom:'La salle du Chef', choix:[va('Les attaquer tous les deux',372),va('Bondir sur le Chef seul',65),va('Ressortir',293)]},
@@ -661,7 +730,7 @@ const scenes = {
 
   /* bifurcation, réfectoire, cachot */
   113:{img:'p113', nom:'Bifurcation', choix:[va(G,285),va(D,78)]},
-  78:{img:'p078', nom:'Porte massive', actions:[ecoute('Des marmonnements et des bruits de casseroles. Ils sont plusieurs.')],
+  78:{img:'p078', nom:'Porte massive', actions:[ecoute('Des marmonnements et des bruits de casseroles. Ils sont plusieurs.','p078')],
     choix:[va('Entrer',159),va('Rebrousser chemin',237)]},
   237:{passe:285, msg:'Vous revenez à la bifurcation et prenez l’autre passage.'},
   159:{img:'p159', nom:'Le réfectoire', choix:[va('Les attaquer',365),
@@ -674,9 +743,9 @@ const scenes = {
     indice:['Un arc magnifique et une flèche d’argent : vous les emportez.'],
     actions:[{genre:'examen', id:'couvercle', t:'Examiner l’inscription', r:'Sur le couvercle : le repos promis à ceux qui ne trouvent jamais le sommeil.'},{genre:'repas'}],
     choix:[va('Repartir',237)]},
-  285:{img:'p285', nom:'Porte aux appels', actions:[ecoute('Un homme appelle à l’aide.')],
+  285:{img:'p285', nom:'Porte aux appels', actions:[ecoute('Un homme appelle à l’aide.','p285')],
     choix:[va('Ouvrir la porte',213),va('Continuer',314)]},
-  213:{img:'p285', nom:'Porte verrouillée', indice:['La porte est fermée à clé.'],
+  213:{img:'p285', son:'p285', nom:'Porte verrouillée', indice:['La porte est fermée à clé.'],
     des:{n:2, contre:'hab', ok:36, nok:314, perte:{end:-1}, label:'Enfoncer la porte (2 dés)',
       msgOk:'La porte cède sous vos coups !', msgNok:'La porte tient ; vous vous meurtrissez l’épaule et repartez.'}},
   36:{img:'p036', nom:'Le prisonnier', choix:[va('Crier pour le calmer',263),va('Frapper à l’épée',353)]},
@@ -696,7 +765,7 @@ const scenes = {
   155:{img:'p155', nom:'La salle d’armes', indice:['Rien ne vaut votre épée, mais ce lourd bouclier au croissant détourne les coups.','L’emporter oblige à abandonner un objet.'],
     actions:[{genre:'echange', id:'bouclier', t:'Prendre le bouclier', objet:'Bouclier au croissant'}],
     choix:[va('Quitter la pièce',300)]},
-  300:{img:'p300', nom:'Porte de métal', actions:[ecoute('Des hurlements, comme sous la torture.')],
+  300:{img:'p300', nom:'Porte de métal', actions:[ecoute('Des hurlements, comme sous la torture.','p300')],
     choix:[va('Ouvrir la porte',102),va('Continuer',303)]},
   102:{img:'p102', nom:'La salle de torture', indice:['Le Nain s’évanouit ; les deux bossus se tournent vers vous, furieux.'],
     choix:[va('Refermer et continuer',303),va('Les attaquer',19),va('Frapper le Nain en riant',68)]},
@@ -715,7 +784,7 @@ const scenes = {
 
 return {
   id:'mdf-zone1', scenes, debut:'veillee',
-  equipement:['Épée','Armure de cuir','Sac à dos','Lanterne'],
+  equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
   memos:{formule:'Formule contre le souffle des Dragons'}
@@ -1046,7 +1115,7 @@ function panneauChoix(sc){
   const cle=id=>E.sc+':'+id;
   for(const a of sc.actions||[]){
     if(a.genre==='ecoute'){
-      if(!E.fait[cle('ecoute')])l.push(bouton(['👂 ',a.t],()=>{E.fait[cle('ecoute')]=a.r;commit();},{id:'ecouter',class:'second'}));
+      if(!E.fait[cle('ecoute')]||(a.son&&oreille!==E.sc))l.push(bouton(['👂 ',a.t],()=>{E.fait[cle('ecoute')]=a.r;oreille=E.sc;commit();},{id:'ecouter',class:'second'}));
     }else if(a.genre==='examen'){
       if(!E.fait[cle(a.id)])l.push(bouton(a.t,()=>{E.fait[cle(a.id)]=a.r;commit();},{id:'examiner',class:'second'}));
     }else if(a.genre==='prise'){
@@ -1105,6 +1174,7 @@ function ouvrirFiche(){
     bouton('Reprendre',fermer,{id:'reprendre',class:'plein'}),
     bouton(test?'Mode test : activé':'Mode test : désactivé',()=>{test=!test;commit();ouvrirFiche();},{id:'mode-test','aria-pressed':String(test)}),
     test?bouton('Aller à un §',ouvrirNumeros,{id:'numeros'}):null,
+    bouton(Son.coupe()?'Son : coupé':'Son : activé',()=>{Son.basculer();ouvrirFiche();},{id:'son','aria-pressed':String(!Son.coupe())}),
     (()=>{let arme=false;const b=bouton('Nouvelle partie',()=>{if(!arme){arme=true;b.textContent='Toucher encore pour tout effacer';return;}fermer();recommencer();},{id:'effacer',class:'second'});return b;})());
   if(!pret){ouvrir(h('h2',null,'Menu'),bas);return;}
   const bloquee=!!E.fin||E.s.end.a<=0;
@@ -1138,8 +1208,15 @@ function recommencer(){E=neuve();sauver();rendre();}
 
 /* ---------- écran ---------- */
 let imageAffichee=null;
+let oreille=null; /* porte à laquelle on a l’oreille collée (non sauvegardé) */
+function ambiance(sc){
+  if(oreille!==E.sc)oreille=null;
+  const a=(sc.actions||[]).find(x=>x.genre==='ecoute');
+  Son.jouer(E.fin?null:(a&&a.son)||sc.son,oreille===E.sc);
+}
 function rendre(){
   const sc=A.scenes[E.sc];
+  ambiance(sc);
   const img=$('image');
   if(imageAffichee!==sc.img){
     imageAffichee=sc.img;img.classList.remove('vu');
@@ -1191,7 +1268,7 @@ $('at-menu').addEventListener('click',ouvrirFiche);
 troisD=Des3D.monter($('des3d'),{surLancer:lancerCreation,surArret:desArretes});
 $('at-piste').classList.toggle('plat',!troisD);
 charger();rendre();
-window.JEU={etat:()=>E,aller,recommencer};
+window.JEU={etat:()=>E,aller,recommencer,son:Son.etat};
 })(AVENTURE);
 
 </script>
