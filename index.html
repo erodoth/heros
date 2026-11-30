@@ -36,19 +36,20 @@ h1{font-size:clamp(18px,5.5vh,28px);line-height:1.1}
 h2{font-size:18px}
 
 #jeu{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-/* colonne des boutons à gauche, image à droite : elles ne se recouvrent jamais */
+/* image à gauche, colonne des boutons à droite : elles ne se recouvrent jamais */
 #cadre{position:relative;width:100%;height:100%;container-type:size;max-width:calc(150vh + 320px);margin:0 auto;--colonne:max(190px,min(320px,calc(100cqw - 150cqh)))}
 #cadre:has(#recit){--colonne:max(260px,min(320px,calc(100cqw - 150cqh)))}
-#scene{position:absolute;left:var(--colonne);top:50%;transform:translateY(-50%);width:min(calc(100cqw - var(--colonne)),150cqh);aspect-ratio:3/2}
+#scene{position:absolute;left:0;top:50%;transform:translateY(-50%);width:min(calc(100cqw - var(--colonne)),150cqh);aspect-ratio:3/2}
 #image{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
 #image.vu{opacity:1}
 
-#haut{display:flex;flex:none;gap:6px;justify-content:flex-start;align-items:center;margin-bottom:6px}
+#haut{display:flex;flex:none;flex-wrap:wrap;gap:6px;justify-content:flex-start;align-items:center;margin-bottom:6px}
 #scores{min-height:44px;padding:2px 12px;background:var(--carte);display:flex;gap:10px;justify-content:center;align-items:center;font-variant-numeric:tabular-nums}
 #scores:has(b){flex:1;min-width:0;justify-content:space-between;gap:4px;padding:2px 7px}
 #scores small{font-size:11px;color:var(--doux);font-weight:500;margin-right:3px;letter-spacing:.04em}
 #scores b{font-size:19px;font-weight:800}
 #scores b.bas{color:var(--alerte)}
+#version{order:2;white-space:nowrap;font-size:13px;color:var(--doux);font-variant-numeric:tabular-nums}
 #para{order:1;background:var(--accent);color:var(--sur-accent);border-radius:6px;padding:3px 8px;font-weight:800;font-size:14px}
 
 #indice{flex:0 1 auto;min-height:40px;overflow:auto;background:var(--carte);border-left:4px solid var(--accent);border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:clamp(13px,3.7vh,17px)}
@@ -58,7 +59,7 @@ h2{font-size:18px}
 #indice p.effet.mal{color:var(--alerte)}
 #indice p.test{color:var(--doux);font-size:12px}
 
-#panneau{position:absolute;left:0;top:0;bottom:0;width:var(--colonne);z-index:3;display:flex;flex-direction:column;padding:6px;overflow-y:auto}
+#panneau{position:absolute;right:0;top:0;bottom:0;width:var(--colonne);z-index:3;display:flex;flex-direction:column;padding:6px;overflow-y:auto}
 #actions{margin:auto 0;flex:none;display:flex;flex-direction:column;gap:7px}
 #actions button{background:var(--carte)}
 #actions>button,.ordres>button{text-align:left}
@@ -152,7 +153,7 @@ li:last-child{border-bottom:0}
 @media (orientation:portrait){
   #tourner{display:flex}
   body.portrait #tourner{display:none}
-  body.portrait #scene{left:0;top:0;transform:none;width:100cqw}
+  body.portrait #scene{top:0;transform:none;width:100cqw}
   body.portrait #panneau{top:calc(66.7cqw);width:100%}
   body.portrait #indice{font-size:15px}
 }
@@ -820,7 +821,7 @@ const scenes = {
 };
 
 return {
-  id:'mdf-zone1', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 6 · 30/11 22:37', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1254,7 +1255,8 @@ function ouvrirFiche(){
     test?bouton('Aller à un §',ouvrirNumeros,{id:'numeros'}):null,
     bouton(Son.coupe()?'Son : coupé':'Son : activé',()=>{Son.basculer();ouvrirFiche();},{id:'son','aria-pressed':String(!Son.coupe())}),
     (()=>{let arme=false;const b=bouton('Nouvelle partie',()=>{if(!arme){arme=true;b.textContent='Toucher encore pour tout effacer';return;}fermer();recommencer();},{id:'effacer',class:'second'});return b;})());
-  if(!pret){ouvrir(h('h2',null,'Menu'),bas);return;}
+  const version=h('span',{class:'petit'},A.version);
+  if(!pret){ouvrir(h('h2',null,'Menu'),bas,version);return;}
   const bloquee=!!E.fin||E.s.end.a<=0;
   ouvrir(bas,h('div',{class:'colonnes fiche'},
     h('div',{class:'pile'},
@@ -1267,7 +1269,7 @@ function ouvrirFiche(){
       h('div',{class:'bloc'},h('h2',null,'Équipement'),h('ul',{id:'fiche-equip',class:'objets'},E.equip.map(o=>h('li',null,imageObjet(o),h('span',null,o))))),
       h('div',{class:'bloc'},h('h2',null,'Clés'),E.cles.length?h('ul',{id:'fiche-cles',class:'objets'},E.cles.map(k=>h('li',null,vignette('cle_'+k),h('span',null,symbole(k),SYMBOLES[k][0])))):h('span',{class:'petit'},'Aucune.')),
       Object.keys(E.memo).length?h('div',{class:'bloc'},h('h2',null,'Mémoire'),h('ul',null,Object.keys(E.memo).map(k=>h('li',null,A.memos[k])))):null)),
-    sauvegardeOk?null:h('span',{class:'mal'},'Sauvegarde impossible sur cet appareil : la partie sera perdue à la fermeture.'));
+    sauvegardeOk?null:h('span',{class:'mal'},'Sauvegarde impossible sur cet appareil : la partie sera perdue à la fermeture.'),version);
 }
 function ouvrirNumeros(){
   const ids=Object.keys(A.scenes).filter(k=>!A.scenes[k].passe&&/^\d+$/.test(k));
@@ -1305,7 +1307,8 @@ function rendre(){
   $('haut').replaceChildren(...[
     pret?bouton(['hab','end','cha'].map(k=>h('span',null,h('small',null,{hab:'HAB',end:'END',cha:'CHA'}[k]),h('b',{id:'s-'+k,class:k==='end'&&E.s.end.a<=4?'bas':null},Math.max(0,E.s[k].a)))),ouvrirFiche,{id:'scores','aria-label':'Ouvrir la fiche : Habileté '+E.s.hab.a+', Endurance '+Math.max(0,E.s.end.a)+', Chance '+E.s.cha.a})
         :bouton('Menu',ouvrirFiche,{id:'scores'}),
-    test&&/^\d+$/.test(E.sc)?h('span',{id:'para'},'§ '+E.sc):null].filter(Boolean));
+    test&&/^\d+$/.test(E.sc)?h('span',{id:'para'},'§ '+E.sc):null,
+    E.sc===A.debut?h('span',{id:'version'},A.version):null].filter(Boolean));
 
   const lignes=[];
   const ligne=(m,c)=>lignes.push(h('p',{class:c||null},m));
