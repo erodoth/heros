@@ -213,6 +213,20 @@ li:last-child{border-bottom:0}
 @container (max-height:380px){#haut{margin-bottom:4px}#scores{min-height:40px}#actions button{min-height:40px;padding:3px 8px;font-size:15px}#actions,#actions .ordres{gap:5px}#panneau{padding:4px}#actions .bloc{padding:4px 8px;gap:2px}#indice{margin-bottom:4px}}
 @media (max-height:380px){#haut{margin-bottom:4px}#scores{min-height:40px}button{min-height:40px;padding:3px 8px;font-size:15px}#actions,.ordres{gap:5px}#panneau{padding:4px}.bloc{padding:4px 8px;gap:2px}.potions button{min-height:52px}.total{font-size:34px}#at-pied{min-height:42px}.carte-depart{gap:4px;padding:4px 8px 6px}.d{width:22px;height:22px}.d i{width:4px;height:4px}}
 @media (max-height:340px){#actions.combat,#actions.combat .ordres{gap:3px}#actions.combat button{min-height:34px;font-size:14px}#actions.combat .bloc{font-size:14px;line-height:1.15}#actions.combat h2{font-size:15px}#scores{min-height:34px}#scores b{font-size:16px}#carte,#sac{min-height:34px}#scores:has(b) span{line-height:.95}#scores small{font-size:10px}#sac img{height:32px}}
+/* les règles : le texte défile, le bouton reste sous les yeux */
+#fenetre:has(.regles){width:min(900px,100%);max-height:100%;min-height:0}
+.regles{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+.regles>h2{margin:0;text-align:center}
+#regles-texte{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#regles-texte .bloc{font-size:14px;line-height:1.35}
+#regles-texte p{margin:0}
+#regles-texte ul{margin:0;padding-left:16px;list-style:disc}
+#regles-texte li{display:list-item;border:0;padding:1px 0}
+#regles-texte b{color:var(--accent)}
+#regles-texte table{width:100%;border-collapse:collapse;text-align:center}
+#regles-texte th,#regles-texte td{border:1px solid var(--trait);padding:2px 4px}
+#regles-texte tr>th:first-child{text-align:left}
+#compris{flex:none}
 @media (max-width:620px){.colonnes{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .mise button{min-width:48px;font-size:20px}
@@ -753,7 +767,7 @@ const scenes = {
       '• une rivière barre la route : gardez une pièce d’or pour le passeur ;',
       '• on prétend la Sorcière immortelle ;',
       '• la Sorcière tiendrait son pouvoir de cartes magiques, ou de gants de soie noire.'],
-    choix:[va('Préparer le départ','depart')]},
+    choix:[{t:'Préparer le départ',s:'depart',regles:true}]},
   depart:{img:'depart', nom:'Départ du village', creation:true, suivant:'montagne'},
   montagne:{img:'montagne', nom:'La montagne', effacerCarte:true, indice:['Deux jours de marche : voici la Montagne au Sommet de Feu.'],
     choix:[va('Entrer dans la caverne',1)]},
@@ -915,7 +929,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 15 · 01/12 13:34', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 16 · 01/12 15:04', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -923,7 +937,28 @@ return {
   images:{'Épée':'epee-depart','Bouclier':'bouclier-depart','Armure de cuir':'armure-cuir','Sac à dos':'sac-a-dos','Lanterne':'lanterne',
     'Bouclier au croissant':'bouclier-croissant','Arc':'arc-fleche-argent','Flèche d’argent':'fleche-argent','Fromage':'fromage',
     'Potion d’Invisibilité (1 dose)':'potion-invisibilite','Gant de soie noire':'gant-noir'},
-  memos:{formule:'Formule contre le souffle des Dragons'}
+  memos:{formule:'Formule contre le souffle des Dragons'},
+  regles:{titre:'Les règles de l’aventure',bouton:'J’ai compris',colonnes:[[
+    {t:'Vos trois scores',p:['Vous les tirez aux dés avant de partir.'],
+      l:['**Habileté** (1 dé + 6) : votre adresse aux armes.','**Vie** (2 dés + 12) : à zéro, l’aventure s’arrête.','**Chance** (1 dé + 6) : le sort qui vous protège.'],
+      suite:['Un score ne dépasse pas sa valeur de départ, sauf rare exception.']},
+    {t:'Combat',l:['À chaque assaut, vous et votre adversaire lancez 2 dés et ajoutez votre Habileté.',
+      'Le total le plus haut blesse l’autre : **2 points de Vie** en moins. À égalité, les coups sont esquivés.',
+      'Plusieurs adversaires s’affrontent l’un après l’autre.','Quand la fuite est possible, elle coûte 2 points de Vie.']},
+    {t:'Chance',p:['Après un coup, vous pouvez tenter votre Chance.'],
+      tableau:[['','Chanceux','Malchanceux'],['Vous blessez','il perd 4','il perd 1'],['Vous êtes blessé','vous perdez 1','vous perdez 3']],
+      suite:['Le jet est secret. Chaque tentative coûte **1 point de Chance**, réussie ou non.','Certains lieux mettent aussi votre Chance à l’épreuve.']}
+  ],[
+    {t:'Épreuves',p:['Pour forcer une porte ou déjouer un danger, lancez les dés en suivant la consigne affichée.']},
+    {t:'Repas et potions',l:['Vous partez avec **10 repas** et **1 pièce d’or**.',
+      'Un repas rend 4 points de Vie, seulement quand le lieu le permet.',
+      'Choisissez **2 potions sur 3**. Chacune sert une seule fois et remet un score à sa valeur de départ.',
+      'La Bonne Fortune ajoute en plus 1 point à votre Chance de départ.']},
+    {t:'En chemin',l:['**Sac à dos** : vos scores, vos objets et vos potions.',
+      '**Carte** : elle se dessine au fil de vos pas et se conserve d’une aventure à l’autre.',
+      'Observez bien et écoutez aux portes. On ne peut pas toujours revenir en arrière.',
+      'Votre partie s’enregistre toute seule.']}
+  ]]}
 };
 })();
 
@@ -1308,7 +1343,7 @@ A.carte.liens.push(
 (function(A){
 'use strict';
 const CLE=A.id+'-v1', CLE_TEST=A.id+'-test';
-const NOMS={hab:'Habileté',end:'Endurance',cha:'Chance'};
+const NOMS={hab:'Habileté',end:'Vie',cha:'Chance'};
 const POTIONS={adresse:{nom:'Adresse',score:'hab'},vigueur:{nom:'Vigueur',score:'end'},fortune:{nom:'Bonne Fortune',score:'cha'}};
 const SYMBOLES={
   lune:['Lune','<path d="M15 3a9 9 0 1 0 6 15A8 8 0 0 1 15 3Z"/>'],
@@ -1521,7 +1556,7 @@ function panneauFin(){
   const m=E.fin==='mort';
   return [h('div',{class:'bloc'},h('h2',{id:'fin'},m?'Vous êtes mort':A.finZone.titre),
       m?h('span',null,'La partie est finie.'):[
-        h('span',null,'Habileté '+E.s.hab.a+' · Endurance '+E.s.end.a+' · Chance '+E.s.cha.a),
+        h('span',null,'Habileté '+E.s.hab.a+' · Vie '+E.s.end.a+' · Chance '+E.s.cha.a),
         h('span',null,'Or : '+E.or+' · Repas : '+E.repas),
         h('span',{class:'petit'},A.finZone.suite)]),
     bouton('Nouvelle partie',recommencer,{id:'nouvelle',class:'plein'})];
@@ -1657,7 +1692,7 @@ function fuir(vers){
   E.combat=null;
   const b=blesser(2);
   if(E.fin)cause();
-  if(!E.fin){b.vers=vers;b.notes.push('Vous fuyez, non sans une blessure : −2 Endurance.');E.blessure=b;}
+  if(!E.fin){b.vers=vers;b.notes.push('Vous fuyez, non sans une blessure : −2 Vie.');E.blessure=b;}
   commit();
 }
 function boutonsBlessure(t,cible){
@@ -1669,7 +1704,7 @@ function boutonsBlessure(t,cible){
 const notes=t=>[t.notes.map(n=>h('span',null,n)),test&&t.detail?h('span',{class:'petit'},t.detail):null];
 function panneauBlessure(){
   const b=E.blessure,tombe=E.s.end.a<=0;
-  return [h('div',{class:'bloc',id:'blessure'},h('h2',null,'La fuite'),notes(b),h('span',null,'Votre Endurance : '+Math.max(0,E.s.end.a))),
+  return [h('div',{class:'bloc',id:'blessure'},h('h2',null,'La fuite'),notes(b),h('span',null,'Votre Vie : '+Math.max(0,E.s.end.a))),
     boutonsBlessure(b,'vous'),
     tombe?bouton('Succomber',()=>{mort();cause();commit();},{id:'succomber',class:'second'}):bouton('S’éloigner',()=>aller(b.vers),{id:'continuer',class:b.bouclier?null:'plein'})];
 }
@@ -1677,7 +1712,7 @@ function panneauCombat(sc){
   const c=E.combat,t=c.tour,f=c.ennemis[c.i],tombe=E.s.end.a<=0;
   const tete=h('div',{class:'bloc'},
     h('div',{class:'entre'},h('h2',{id:'ennemi'},c.fini?'Victoire':f.nom),c.ennemis.length>1&&!c.fini?h('span',{class:'restent'},(c.i+1)+' / '+c.ennemis.length):null),
-    c.fini?null:h('div',{class:'entre'},h('span',null,'Hab. '+f.h),h('span',{class:'fort',id:'end-ennemi'},'End. '+Math.max(0,f.e))),
+    c.fini?null:h('div',{class:'entre'},h('span',null,'Hab. '+f.h),h('span',{class:'fort',id:'end-ennemi'},'Vie '+Math.max(0,f.e))),
     c.fini||!bonusCombat(sc)?null:h('span',{class:'petit'},'Votre '+(bonusCombat(sc)>0?'bonus':'malus')+' au combat : '+(bonusCombat(sc)>0?'+':'−')+Math.abs(bonusCombat(sc))));
   const D=sc.combat.decision;
   if(D&&!c.fini&&!c.decision&&(c.n||0)>=D.apres)tete.append(h('span',{class:'accent',id:'decision'},D.indice));
@@ -1751,7 +1786,7 @@ function panneauChoix(sc){
       const marque=cle(a.groupe||a.id);
       if(!E.fait[marque])l.push(bouton(a.t,()=>{E.fait[marque]=true;E.effets=E.effets.concat(appliquer(a.effets));commit();},{id:'prise-'+a.id}));
     }else if(a.genre==='repas'){
-      if(!aChoisir&&!E.fait[cle('repas')])l.push(bouton('Prendre un repas (+4 Endurance)',()=>{
+      if(!aChoisir&&!E.fait[cle('repas')])l.push(bouton('Prendre un repas (+4 Vie)',()=>{
         E.fait[cle('repas')]=true;E.repas--;E.effets=E.effets.concat([modifier('end',4),{t:'Repas restants : '+E.repas}]);commit();
       },{id:'repas',disabled:E.repas<1}));
     }else if(a.genre==='achat'){
@@ -1767,6 +1802,7 @@ function panneauChoix(sc){
   (sc.choix||[]).filter(c=>(!c.si||possede(c.si))&&!(c.sans&&possede(c.sans))).forEach((c,i)=>{
     const b=bouton(c.t,()=>{
       if(c.jeter){ouvrirLancer(c.jeter);return;}
+      if(c.regles){ouvrirRegles(c.s);return;}
       if(c.retirer)retirer(c.retirer);
       if(c.payer){E.or-=c.payer;aller(c.s,[{t:'−'+c.payer+' pièces d’or'}]);return;}
       if(c.chance){
@@ -1889,6 +1925,21 @@ function ouvrirFiche(){
       Object.keys(E.memo).length?h('div',{class:'bloc'},h('h2',null,'Mémoire'),h('ul',null,Object.keys(E.memo).map(k=>h('li',null,A.memos[k])))):null),
     h('div',{class:'bloc'},h('h2',null,'Inventaire ('+porte.length+')'),h('ul',{id:'fiche-equip',class:'objets'},porte))),
     sauvegardeOk?null:h('span',{class:'mal'},'Sauvegarde impossible sur cet appareil : la partie sera perdue à la fermeture.'),version);
+}
+/* les règles, montrées avant de préparer le départ ; **…** marque les mots en gras */
+const gras=t=>t.split('**').map((m,i)=>i%2?h('b',null,m):m);
+function ouvrirRegles(vers){
+  const R=A.regles;
+  const bloc=b=>h('div',{class:'bloc'},h('h2',null,b.t),
+    b.p?b.p.map(t=>h('p',null,gras(t))):null,
+    b.l?h('ul',null,b.l.map(t=>h('li',null,gras(t)))):null,
+    b.tableau?h('table',null,b.tableau.map((r,i)=>h('tr',null,r.map((t,j)=>h(i&&j?'td':'th',null,t))))):null,
+    b.suite?b.suite.map(t=>h('p',null,gras(t))):null);
+  ouvrir(h('div',{class:'regles'},
+    h('h2',{id:'regles-titre'},R.titre),
+    h('div',{id:'regles-texte',tabindex:'0'},h('div',{class:'colonnes'},R.colonnes.map(c=>h('div',{class:'pile'},c.map(bloc))))),
+    bouton(R.bouton,()=>{fermer();aller(vers);},{id:'compris',class:'plein'})));
+  $('regles-texte').scrollTop=0;
 }
 /* tracé « à la plume » : le même lieu tremble toujours de la même façon d’une ouverture à l’autre */
 function plume(graine){
@@ -2050,7 +2101,7 @@ function rendre(){
   img.alt=sc.nom;
   const pret=E.s.hab.d!==null&&E.s.end.d!==null&&E.s.cha.d!==null&&!sc.creation;
   $('haut').replaceChildren(...[
-    pret?h('div',{id:'scores'},['hab','end','cha'].map(k=>h('span',null,h('small',null,{hab:'HAB',end:'END',cha:'CHA'}[k]),h('b',{id:'s-'+k,class:k==='end'&&E.s.end.a<=4?'bas':null},Math.max(0,E.s[k].a)))))
+    pret?h('div',{id:'scores'},['hab','end','cha'].map(k=>h('span',null,h('small',null,{hab:'HAB',end:'VIE',cha:'CHA'}[k]),h('b',{id:'s-'+k,class:k==='end'&&E.s.end.a<=4?'bas':null},Math.max(0,E.s[k].a)))))
         :bouton('Menu',ouvrirFiche,{id:'scores'}),
     pret?boutonSac():null,
     pret&&A.carte?boutonCarte():null,
