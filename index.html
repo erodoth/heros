@@ -108,7 +108,8 @@ h2{font-size:18px}
 @media (max-height:430px){#actions.combat,#actions.combat .ordres{gap:5px}#actions.combat .bloc{padding:3px 8px;gap:2px}#actions.combat button{min-height:40px;padding:3px 8px}#actions.combat .d{width:22px;height:22px}#actions.combat .d i{width:4px;height:4px}}
 @media (max-height:380px){#actions.combat,#actions.combat .ordres,#actions.combat .grille{gap:3px}#actions.combat .bloc{padding:2px 8px;gap:0}#actions.combat button{min-height:34px;padding:2px 8px;line-height:1.15}}
 .ordres{margin-top:auto;display:flex;flex-direction:column;gap:6px}
-.grille{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none}
+.grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;flex:none}
+.grille button{padding-left:4px;padding-right:4px;overflow-wrap:break-word}
 .recit{font-size:clamp(13px,3.8vh,16px)}
 .recit p{margin:0}
 #actions:has(#recit){margin:0;flex:1;min-height:0;justify-content:center}
@@ -931,7 +932,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 19 · 01/12 16:54', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 20 · 01/12 18:01', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1608,6 +1609,249 @@ A.carte.liens.push(
 
 })(AVENTURE);
 
+/* Zone 5 « Le Labyrinthe » : couloirs, portes secrètes, bibliothèque, Nains, Minotaure, monstres errants.
+   Un même paragraphe a un écran par sens d’arrivée (suffixes a, b, c) : « gauche » et « droite » sont ceux que voit le joueur. */
+(function(A){
+'use strict';
+const va = (t,s) => ({t,s});
+const G='Passage de gauche', D='Passage de droite', T='Tout droit', DT='Faire demi-tour', SUIVRE='Suivre le tournant';
+/* une porte derrière laquelle la salle a pu changer : le même bouton mène à l’un ou l’autre écran */
+const porte=(t,avant,apres,marque)=>[{t,s:avant,sansFait:marque},{t,s:apres,siFait:marque}];
+const nains = t => porte(t,227,'227v','nains');
+const mino = t => porte(t,179,'179v','minotaure');
+const bibliSud = t => porte(t,341,284,'bibli');       /* par la porte au bout du couloir droit */
+const bibliOuest = t => porte(t,'341a','284a','bibli'); /* par l’autre porte */
+
+const lieu=(img,nom,choix,plus)=>Object.assign({img,nom,choix},choix.length>3?{grille:true}:null,plus);
+const transit=(vers,msg,saut)=>({passe:vers,msg,saut});
+
+Object.assign(A.scenes,{
+  /* ---------- l’entrée : la herse ---------- */
+  197:lieu('p197','La herse tombe',[va('Avancer dans le couloir',48),va('Chercher un passage secret',295)],
+    {indice:['En haut des marches, le passage tourne. Une lourde herse s’abat derrière vous.']}),
+  48:lieu('p048','Un tournant',[va(SUIVRE,391),va(DT,60)]),
+  '48a':lieu('p117','Le long couloir',[va('Continuer',60),va(DT,391)]),
+  60:lieu('p197','La herse',[va(DT,48)],{indice:['La herse barre le passage.']}),
+
+  391:lieu('p391','Un couloir',[va('Suivre le couloir',52),va('Chercher un passage secret',362),va(DT,'48a')]),
+  '391a':lieu('p187','Un tournant',[va(SUIVRE,'48a'),va('Chercher un passage secret en revenant',362),va(DT,52)]),
+  362:transit(177,'Dans le mur, une porte secrète s’ouvre.'),
+
+  /* ---------- la porte secrète ---------- */
+  177:lieu('p177','La porte secrète',[va(G,'391a'),va('Franchir la porte secrète',175),va(D,52)]),
+  '177a':lieu('p238','Un passage',[va(G,52),va(D,'391a'),va('Repasser la porte secrète',175)]),
+  175:lieu('p117','Un couloir étroit',[va('Aller au croisement','267c'),va('Repasser la porte derrière vous','177a')]),
+
+  /* ---------- le grand T ---------- */
+  52:lieu('p391','Un croisement',[va(T,354),va(D,291),va('Fouiller devant',234),va(DT,'391a'),va('Fouiller derrière',362)]),
+  '52a':lieu('p385','Un croisement',[va(G,291),va(T,'391a'),va('Fouiller devant',362),va(DT,354),va('Fouiller derrière',234)]),
+  '52b':lieu('p238','Un croisement',[va(G,'391a'),va(D,354),va('Fouiller à gauche',362),va('Fouiller à droite',234),va(DT,291)]),
+
+  354:lieu('p048','Un coude',[va(SUIVRE,'308a'),va('Fouiller plus loin',14),va(DT,'52a'),va('Fouiller au retour','234a')]),
+  '354a':lieu('p187','Un coude',[va(SUIVRE,'52a'),va('Fouiller plus loin','234a'),va(DT,'308a'),va('Fouiller au retour',14)]),
+  43:lieu('p117','Un passage',[va('Continuer',354),va(DT,'52a')]),
+  '43a':lieu('p117','Un passage',[va('Continuer','52a'),va(DT,354)]),
+  117:lieu('p117','Un passage',[va('Continuer','308a'),va(DT,'354a')]),
+
+  /* ---------- le couloir de la porte haute ---------- */
+  291:lieu('p291g','Le couloir à la porte haute',[...nains('Porte de gauche'),va(T,315),va(DT,'52b')]),
+  '291a':lieu('p291d','Le couloir à la porte haute',[va(T,'52b'),...nains('Porte de droite'),va(DT,315)]),
+  '291b':lieu('p238','Le couloir à la porte haute',[va(G,315),va(D,'52b'),va('Revenir dans la salle','227v')]),
+  315:lieu('p180','Un cul-de-sac',[va('Insister',306),va(DT,'291a')],{indice:['Aucun passage secret en vue.']}),
+
+  /* ---------- les quatre Nains ---------- */
+  227:lieu('p227','Les quatre Nains',[va('Bavarder',131),va('Saluer, sortir','291b'),va('Jouer avec eux',100),va('Attaquer le chef',20)],
+    {effets:{marque:'nains'},indice:['« Vous auriez pu frapper ! »']}),
+  '227v':lieu('p227v','La salle des Nains',[va('Sortir','291b')],{indice:['La pièce est vide.']}),
+  131:lieu('p227','Entre amis',[va('Prendre congé','291b')],{actions:[{genre:'repas',vie:2,t:'Partager un repas (+2 Vie)'}],
+    indice:['« Vous êtes dans le Labyrinthe de Zagor. En sortant : à droite, encore à droite, puis à gauche, puis tout droit… »',
+      'Pour la suite, ils ne sont plus très sûrs.']}),
+  100:lieu('p227','La partie',[va('Jouer honnêtement',346),va('Tricher',91)],{indice:['On rit, on raconte des histoires. Ils semblent inoffensifs.']}),
+  91:lieu('p227','Les cartes de dessous',[{t:'Tenter votre Chance',chance:{ok:['91a','Personne n’a rien remarqué.'],nok:[20,'Ils vous ont vu tricher : aux haches !']}}]),
+  '91a':{img:'p227',nom:'Vos gains',indice:['Combien emportez-vous ?'],des:{n:2,type:'gain',label:'Lancer les dés',suite:131}},
+  346:lieu('p227','Jouer pour de bon',[va('S’en remettre aux cartes','346a'),
+      {t:'Compter sur votre Chance',chance:{ok:['346b','La chance est avec vous.'],nok:['346c','La chance vous abandonne.']}}],
+    {indice:['Aux cartes seules : un total impair vous rapporte autant d’or, un total pair vous le coûte.']}),
+  '346a':{img:'p227',nom:'La donne',des:{n:2,type:'parite',prime:{cha:2},label:'Lancer les dés',suite:131,regle:'Impair : vous gagnez. Pair : vous perdez.'}},
+  '346b':{img:'p227',nom:'Vos gains',des:{n:2,type:'gain',prime:{cha:2},label:'Lancer les dés',suite:131}},
+  '346c':{img:'p227',nom:'Vos pertes',des:{n:2,type:'dette',label:'Lancer les dés',suite:131}},
+  20:{img:'p020',nom:'La bagarre',indice:['Ils empoignent leurs haches et viennent un par un.'],
+    combat:{ennemis:[{nom:'Premier Nain',h:7,e:6},{nom:'Deuxième Nain',h:7,e:7},{nom:'Troisième Nain',h:4,e:6},{nom:'Quatrième Nain',h:5,e:5}],victoire:376,fuite:'291b'}},
+  376:lieu('p376','La table des Nains',[va('Sortir','291b')],{effets:{cha:3},indice:['Sur la table, des pièces de cuivre.'],
+    actions:[{genre:'prise',id:'cuivres',t:'Ramasser les pièces (4 d’or)',effets:{or:4}},{genre:'repas'}]}),
+
+  /* ---------- le grand carrefour ---------- */
+  308:lieu('p308g','Le grand carrefour',[va('Vers la porte de gauche',54),va(T,'354a'),va(D,160),va(DT,187)]),
+  '308a':lieu('p308d','Le grand carrefour',[va(G,160),va(T,187),va('Vers la porte de droite',54),va(DT,'354a')]),
+  '308b':lieu('p308a','Le grand carrefour',[va(G,187),va('Vers la porte devant vous',54),va(D,'354a'),va(DT,160)]),
+  '308c':lieu('p267','Le grand carrefour',[va(G,'354a'),va(T,160),va(D,187),va(DT,54)]),
+  54:lieu('p332','Devant une porte',[...mino('Ouvrir la porte'),va(DT,'308c')]),
+  '54a':lieu('p117','Devant la porte',[va('S’éloigner de la porte','308c'),...mino('Rouvrir la porte')]),
+
+  /* ---------- le Minotaure ---------- */
+  179:{img:'p179',nom:'Le Minotaure',indice:['La porte claque. Un Minotaure charge, cornes en avant !'],
+    combat:{ennemis:[{nom:'Minotaure',h:9,e:9}],victoire:258,fuite:'54a',fuiteApres:3}},
+  '179v':lieu('p179v','La salle vide',[va('Sortir','54a')],{indice:['Des tessons, un vase… plus rien ne bouge.']}),
+  258:lieu('p258','La clé rouge',[va('Sortir','54a')],{effets:{cha:2,marque:'minotaure'},
+    indice:['L’or du bol n’était qu’un leurre sur des tessons. Le bol se brise : une clé rouge apparaît.'],
+    actions:[{genre:'prise',id:'pieces',t:'Prendre les 8 pièces d’or',effets:{or:8}},{genre:'prise',id:'cle',t:'Prendre la clé',effets:{cle:'vague'}},{genre:'repas'}]}),
+
+  /* ---------- le coude et la porte secrète du nord ---------- */
+  187:lieu('p187','Un coude',[va(SUIVRE,171),va(DT,308)]),
+  '187a':lieu('p048','Un coude',[va(SUIVRE,308),va(DT,171)]),
+  '187b':lieu('p391','Un coude',[va(T,171),va(D,308)]),
+  171:lieu('p180','Un cul-de-sac',[va('Examiner le mur',337),va(DT,'187a')]),
+  337:transit('267a','Un déclic… Vous vous réveillez ailleurs.',true),
+
+  /* ---------- le croisement central ---------- */
+  267:lieu('p267','Un croisement',[va(G,349),va(T,246),va(D,79),va(DT,312)]),
+  '267a':lieu('p267','Un croisement',[va(G,79),va(T,312),va(D,349),va(DT,246)]),
+  '267b':lieu('p267','Un croisement',[va(G,312),va(T,349),va(D,246),va(DT,79)]),
+  '267c':lieu('p267','Un croisement',[va(G,246),va(T,79),va(D,312),va(DT,349)]),
+  79:lieu('p180','Un cul-de-sac',[va('Chercher un passage secret',137),va('Revenir au croisement','267b')]),
+  137:transit(354,'Un déclic… Vous vous réveillez ailleurs.',true),
+  349:lieu('p180','Un cul-de-sac',[va('Explorer le cul-de-sac',30),va('Revenir au croisement','267c')]),
+  30:lieu('p030','La corde cachée',[va('Tirer la corde',67),va('Ne pas y toucher','267c')],{indice:['Une pierre se détache : une corde pend dans le trou.']}),
+  67:lieu('p167','Un passage secret',[va('Franchir le passage','177a'),va('Revenir au croisement','267c')],{indice:['Une petite porte s’ouvre.']}),
+  160:transit(267,'Un long passage étroit mène à un croisement.'),
+  226:transit(267,'Le passage mène à un croisement.'),
+  312:transit('308b','Un long passage mène à un carrefour.'),
+  133:transit('52b','Une pierre vous assomme. Vous vous réveillez ailleurs.',true),
+  70:transit('267a','Le couloir pavé serpente jusqu’à un croisement.'),
+
+  /* ---------- la croisée des trois chemins ---------- */
+  238:lieu('p238','Trois chemins',[va(G,70),va(D,180),va(DT,329)]),
+  246:lieu('p391','Trois chemins',[va(T,180),va(D,329),va(DT,70)]),
+  180:lieu('p180','Un cul-de-sac',[va('Au croisement, tout droit',70),va('Au croisement, à gauche',329),va('Explorer le cul-de-sac',22)]),
+  22:lieu('p022','Le gaz',[va('Reprendre connaissance','22a')],{indice:['Un jet de gaz siffle du plafond. La tête vous tourne, vous tombez…']}),
+  '22a':transit(4,'Vous revenez à vous dans un endroit inconnu.',true),
+
+  /* ---------- le carrefour aux portes ---------- */
+  329:lieu('p329g','Le carrefour aux portes',[va('Porte de gauche',157),va('Porte devant vous',392),va(D,299),va(DT,238)]),
+  '329a':lieu('p329d','Le carrefour aux portes',[va(G,238),va('Porte devant vous',157),va('Porte de droite',392),va(DT,299)]),
+  '329b':lieu('p308g','Le carrefour aux portes',[va('Porte de gauche',392),va(T,299),va(D,238),va(DT+' (porte)',157)]),
+  '329c':lieu('p308d','Le carrefour aux portes',[va(G,299),va(T,238),va('Porte de droite',157),va(DT+' (porte)',392)]),
+  157:lieu('p187','Derrière la porte',[va('Suivre le passage',4),va('Refermer la porte','329b')]),
+  392:lieu('p332','Une haute porte',[...bibliSud('Franchir la porte'),va(DT,'329c')]),
+  '392a':lieu('p117','Un couloir',[va('S’éloigner de la porte','329c'),...bibliSud('Rouvrir la porte')]),
+  332:lieu('p332','Une porte',[va('Franchir la porte','329b'),va(DT,4)]),
+  4:lieu('p187','Un tournant',[va(SUIVRE,46),va(DT,332)]),
+  '4a':lieu('p048','Un tournant',[va(SUIVRE,332),va(DT,46)]),
+  46:lieu('p332','Une porte',[...bibliOuest('Franchir la porte'),va(SUIVRE+' derrière vous','4a')]),
+  '46a':lieu('p048','Un tournant',[va(SUIVRE,'4a'),...bibliOuest('Revenir à la porte')]),
+
+  /* ---------- la bibliothèque : deux portes, selon celle par où l’on entre ---------- */
+  341:lieu('p206','La bibliothèque',[va('Repartir','392a'),va('Autre porte','46a'),va('Parler poliment',220),va('Exiger',191)],
+    {effets:{marque:'bibli'},indice:['Un vieil homme écrit parmi ses livres. Il vous foudroie du regard.']}),
+  '341a':lieu('p206','La bibliothèque',[va('Repartir','46a'),va('Autre porte','392a'),va('Parler poliment',220),va('Exiger','191a')],
+    {effets:{marque:'bibli'},indice:['Un vieil homme écrit parmi ses livres. Il vous foudroie du regard.']}),
+  284:lieu('p206','La bibliothèque',[va('Repartir','392a'),va('Autre porte','46a')],
+    {indice:['« Encore vous ! Allez-vous-en ! »']}),
+  '284a':lieu('p206','La bibliothèque',[va('Repartir','46a'),va('Autre porte','392a')],
+    {indice:['« Encore vous ! Allez-vous-en ! »']}),
+  220:lieu('p220','Le sortilège',[va('Reprendre connaissance','220a')],{indice:['Exaspéré, il marmonne et pointe l’index vers vous. La tête vous tourne…']}),
+  '220a':transit(171,'Vous revenez à vous, étendu dans un cul-de-sac.',true),
+  191:lieu('p191','Le maître du Labyrinthe',[va('Suivre son conseil','191s'),va('Repartir sans le suivre','392a'),va('Autre porte','46a')],
+    {indice:['Un Sorcier ! Il fait voler un livre.',
+      'La sortie : par où vous êtes venu, passez une porte à droite ; au bout, à gauche ; un croisement ; encore à gauche.']}),
+  '191a':lieu('p191','Le maître du Labyrinthe',[va('Suivre son conseil','191s'),va('Autre porte sans le suivre','392a'),va('Repartir','46a')],
+    {indice:['Un Sorcier ! Il fait voler un livre.',
+      'La sortie : par l’autre porte, passez une porte à droite ; au bout, à gauche ; un croisement ; encore à gauche.']}),
+  '191s':transit('308b','Vous suivez ses indications jusqu’à un grand carrefour.',true),
+
+  /* ---------- le carrefour à quatre voies ---------- */
+  359:lieu('p267','Un carrefour',[va(G,190),va(T,121),va(D,94),va(DT,385)]),
+  '359a':lieu('p267','Un carrefour',[va(G,94),va(T,385),va(D,190),va(DT,121)]),
+  '359b':lieu('p267','Un carrefour',[va(G,385),va(T,190),va(D,121),va(DT,94)]),
+  '359c':lieu('p267','Un carrefour',[va(G,121),va(T,94),va(D,385),va(DT,190)]),
+  121:lieu('p180','Un cul-de-sac',[va('Examiner le cul-de-sac',103),va('Revenir au carrefour','359a')]),
+  103:lieu('p103','Le levier',[va('Tirer le levier',252),va('Revenir au carrefour','359a')],{indice:['Une pierre bouge : derrière, un levier.']}),
+  252:lieu('p252','La paroi pivote',[va(G,226),va(D,312)],{indice:['La paroi et le sol pivotent : vous voici de l’autre côté.']}),
+  190:lieu('p180','Une impasse',[va('Explorer l’impasse',167),va('Revenir au carrefour','359c')]),
+  167:lieu('p167','Une porte secrète',[va('Franchir la porte secrète','187b'),va('Refermer et revenir au carrefour','359c')],
+    {indice:['Au-delà : une impasse et un autre couloir.']}),
+  94:lieu('p187','Le long passage',[va('Aller jusqu’au carrefour','329a'),va('Chercher un passage secret',260)]),
+  299:lieu('p048','Le long passage',[va('Continuer sans vous arrêter','359b'),va('Chercher un passage secret','260a')]),
+  260:lieu('p117','Rien de caché',[va('Continuer','329a'),va(DT,'359b')],{indice:['Aucun passage secret.']}),
+  '260a':lieu('p117','Rien de caché',[va('Continuer','359b'),va(DT,'329a')],{indice:['Aucun passage secret.']}),
+
+  /* ---------- la bifurcation et la poignée ---------- */
+  385:lieu('p385','Une bifurcation',[va(G,297),va(T,398),va(DT,114)]),
+  256:lieu('p238','Une bifurcation',[va(G,398),va(D,114),va(DT,297)]),
+  '256a':lieu('p391','Une bifurcation',[va(T,114),va(D,297),va(DT,398)]),
+  114:transit(359,'Le passage mène à un carrefour.'),
+  398:lieu('p398','La poignée cachée',[va('Tirer la poignée',12),va('Pousser la poignée',364)],
+    {indice:['Au bout du passage, une pierre se détache : une poignée.']}),
+  364:lieu('p167','La porte coulissante',[va('Franchir la porte',373),va('Revenir à la bifurcation','256a')],
+    {indice:['Une petite porte de pierre glisse. Elle va bientôt se refermer !']}),
+  297:lieu('p117','Un couloir',[va(T,150),va(DT,256)]),
+
+  /* ---------- fin de la zone ---------- */
+  150:{img:'p238',nom:'Une croisée',fin:'zone',indice:['Le couloir débouche sur un autre croisement.']},
+  373:{img:'p117',nom:'Derrière la porte',fin:'zone',indice:['La porte de pierre se referme derrière vous.']}
+});
+
+/* ---------- monstres errants : un dé choisit la créature ; la victoire ramène là où l’on fouillait ---------- */
+const MONSTRES=[['lutin','Le Lutin','Un Lutin','Lutin',5,3],['farfadet','Le Farfadet','Un Farfadet','Farfadet',6,3],
+  ['diablotin','Le Diablotin','Un Diablotin','Diablotin',6,4],['rat','Le Rat géant','Un Rat géant','Rat géant',5,4],
+  ['squelette','Le Squelette','Un Squelette','Squelette',6,5],['troll','Le Troll','Un Troll','Troll',8,4]];
+/* écran de fouille : [image, retour après la victoire] */
+const FOUILLES={12:['p398','12a'],14:['p117',117],234:['p117',43],'234a':['p117','43a'],295:['p197',48],306:['p180','291a']};
+for(const [id,[img,retour]] of Object.entries(FOUILLES)){
+  A.scenes[id]={img,nom:'Du bruit approche',
+    indice:[String(id)==='12'?'L’alarme retentit ! Des pas approchent.':'Votre fouille a fait du bruit : des pas approchent.'],
+    des:{n:1,label:'Lancer le dé',suite:retour,apres:'Faire face',
+      table:MONSTRES.map(([,,un],i)=>[i+1,id+'m'+(i+1),un+' surgit !'])}};
+  MONSTRES.forEach(([cle,nom,,court,h,e],i)=>{
+    A.scenes[id+'m'+(i+1)]={img:'p161'+cle,nom,combat:{ennemis:[{nom:court,h,e}],victoire:retour}};
+  });
+}
+A.scenes['12a']=lieu('p398','La créature est vaincue',[va('Retourner à la bifurcation','256a'),va('Pousser la poignée',364)]);
+
+A.finZone={titre:'Zones 1 à 5 terminées', suite:'La suite viendra avec la zone 6.'};
+
+/* ---------- carte ----------
+   Le labyrinthe est dessiné à l’envers (haut du livre vers le bas) : les gauches et droites restent justes. */
+const L=A.carte.lieux;
+const X=mx=>Math.round((16.4-mx*1.2)*100)/100, Y=my=>Math.round((21+my*1.2)*100)/100;
+const P=(mx,my)=>[X(mx),Y(my)];
+const pt=(mx,my,sc,nom,dit)=>({x:X(mx),y:Y(my),sc,nom,dit});
+const joint=(mx,my,sc)=>({x:X(mx),y:Y(my),genre:'joint',sc});
+const sa=(mx,my,nom,sc)=>({x:X(mx),y:Y(my),genre:'salle',nom,sc});
+const fouille=id=>[Number(id)||id,...MONSTRES.map((m,i)=>id+'m'+(i+1))];
+L.marches.sc=[120]; delete L.marches.suite;
+Object.assign(L,{
+  grille:pt(-2.5,-4,[197,60,...fouille(295)],'Herse',[0,34]),
+  c48:pt(-1,-4,[48,'48a']), c391:pt(0,-2,[391,'391a']), secrete:joint(0,-1,[177,'177a']),
+  c52:pt(0,0,[52,'52a','52b']), c354:pt(0,2,[354,'354a',43,'43a',117,...fouille(14),...fouille(234),...fouille('234a')]),
+  c291:pt(1.3,0,[291,'291a','291b']), c315:pt(2.4,0,[315,...fouille(306)]),
+  nains:sa(1.3,1,'Les Nains',[227,'227v',131,100,91,'91a',346,'346a','346b','346c',20,376]),
+  c308:pt(-2,2,[308,'308a','308b','308c']), pmino:{x:X(-2),y:Y(3),genre:'porte',sc:[54,'54a']},
+  mino:sa(-2,4.1,'Le Minotaure',[179,'179v',258]),
+  c187:pt(-4,2,[187,'187a','187b']), c171:pt(-4,3,[171]),
+  pivot:joint(-2,0,[252]), c267:pt(-2,-1,[267,'267a','267b','267c']), c79:pt(-3,-1,[79]),
+  c349:pt(-1,-1,[349,30,67,175]),
+  c238:pt(-6,-3,[238,246]), c180:pt(-7,-3.8,[180,22]),
+  c329:pt(-6,-2,[329,'329a','329b','329c']), c332:pt(-7.2,-2,[332,157]), c4:pt(-7.5,-1,[4,'4a']), c46:pt(-7.2,0,[46,'46a']),
+  c392:pt(-6,-1,[392,'392a']), bibli:sa(-6,0,'La bibliothèque',[341,'341a',284,'284a',220,191,'191a']),
+  c94:joint(-4,-2,[94,299,260,'260a']), c359:pt(-4,0,[359,'359a','359b','359c']), c121:pt(-3,0,[121,103]),
+  c190:pt(-4,1,[190,167]),
+  c256:pt(-5,1,[385,256,'256a']), c398:pt(-5,2,[398,...fouille(12),'12a',364]), c373:pt(-5,3,[373]),
+  c297:pt(-6,1,[297]), c150:pt(-7.2,1,[150])
+});
+A.carte.liens.push(
+  ['marches','grille'],['grille','c48'],['c48','c391',[P(0,-4)]],['c391','secrete'],['secrete','c52'],
+  ['c52','c354'],['c52','c291'],['c291','c315'],['c291','nains'],
+  ['c354','c308'],['c308','pmino'],['pmino','mino'],['c308','c187'],['c187','c171'],
+  ['c308','pivot'],['pivot','c267'],['c267','c79'],['c267','c349'],['c349','secrete',[],'secret'],
+  ['c267','c238',[P(-2,-3)]],['c238','c180',[P(-7,-3)]],['c238','c329'],
+  ['c329','c332'],['c332','c4',[P(-7.5,-2)]],['c4','c46',[P(-7.5,0)]],['c46','bibli'],['bibli','c392'],['c392','c329'],
+  ['c329','c94'],['c94','c359'],['c359','c121'],['c121','pivot',[],'secret'],['c359','c190'],['c190','c187',[],'secret'],
+  ['c359','c256',[P(-5,0)]],['c256','c398'],['c398','c373',[],'secret'],['c256','c297'],['c297','c150']
+);
+
+})(AVENTURE);
+
 </script>
 <script>
 /* Moteur de jeu : règles, écran et sauvegarde. Il ne contient rien du livre. */
@@ -1750,8 +1994,11 @@ function aller(id,messages){
   const arrivee=(messages||[]).slice();
   fermerPlateau();cacherButin();
   E.trace.push(id);
-  while(s.passe){arrivee.push({t:s.msg});id=s.passe;s=A.scenes[id];E.trace.push(id);}
+  /* « saut » : on se retrouve ailleurs sans savoir par où ; la carte ne relie pas les deux lieux */
+  let saut=!!s.saut;
+  while(s.passe){arrivee.push({t:s.msg});id=s.passe;s=A.scenes[id];saut=saut||!!s.saut;E.trace.push(id);}
   E.trace=E.trace.slice(-12);
+  if(saut)E.carte.ici=null;
   noter(E.carte,id);
   if(s.renouvelle)delete E.fait[id+':repas'];
   E.sc=id;E.arrivee=arrivee;E.effets=[];E.jet=null;E.combat=null;E.blessure=null;
@@ -2100,6 +2347,15 @@ function panneauDes(sc){
           if(!r.ok&&d.perte)r.msg.push(...appliquer(d.perte));
         }else if(d.type==='perte'){
           r.msg.push(modifier(d.score,-total));
+        }else if(d.type==='gain'||d.type==='dette'||d.type==='parite'){
+          /* jeux d’argent : les dés donnent la somme gagnée ou perdue */
+          if(d.type==='gain'||d.type==='parite'&&total%2===1){
+            r.msg.push(...appliquer({or:total}));
+            if(d.prime)r.msg.push(...appliquer(d.prime));
+          }else{
+            const x=Math.min(total,E.or);E.or-=x;
+            r.msg.push(x?{t:'−'+x+(x>1?' pièces d’or':' pièce d’or'),mal:true}:{t:'Vous n’aviez plus d’or à perdre.'});
+          }
         }else{
           const epee=total%2===1;
           r.msg.push({t:epee?'C’est la main qui tient l’épée.':'C’est votre autre main.'});
@@ -2131,8 +2387,8 @@ function panneauChoix(sc){
       const marque=cle(a.groupe||a.id);
       if(!E.fait[marque])l.push(bouton(a.t,()=>{E.fait[marque]=true;E.effets=E.effets.concat(appliquer(a.effets));commit();},{id:'prise-'+a.id}));
     }else if(a.genre==='repas'){
-      if(!aChoisir&&!E.fait[cle('repas')])l.push(bouton('Prendre un repas (+4 Vie)',()=>{
-        E.fait[cle('repas')]=true;E.repas--;E.effets=E.effets.concat([modifier('end',4),{t:'Repas restants : '+E.repas}]);commit();
+      if(!aChoisir&&!E.fait[cle('repas')])l.push(bouton(a.t||'Prendre un repas (+4 Vie)',()=>{
+        E.fait[cle('repas')]=true;E.repas--;E.effets=E.effets.concat([modifier('end',a.vie||4),{t:'Repas restants : '+E.repas}]);commit();
       },{id:'repas',disabled:E.repas<1}));
     }else if(a.genre==='achat'){
       if(!E.fait[cle(a.id)])l.push(bouton(a.t+' ('+a.prix+' pièces d’or)',()=>{
