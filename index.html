@@ -69,6 +69,8 @@ h2{font-size:18px}
 #plan .mur{stroke:#2e2110;stroke-width:10;fill:#ddc690}
 #plan .couloir{stroke:#ddc690;stroke-width:9.4}
 #plan .grain{stroke:#7a5f33;stroke-width:8;stroke-dasharray:.7 4.3;stroke-linecap:butt;opacity:.28}
+/* trajet fait dans l’eau : un filet d’encre bleue ondule au milieu du passage */
+#plan .courant{stroke:#2f6a86;stroke-width:2.6;stroke-dasharray:11 6;stroke-linecap:round;opacity:.9}
 #plan .bande{stroke:#ddc690;stroke-width:6.6}
 #plan .amorce{stroke:#2e2110;stroke-width:4.2;stroke-dasharray:.1 9}
 #plan .inconnu{fill:#2e2110;font-size:30px;text-anchor:middle}
@@ -103,6 +105,7 @@ h2{font-size:18px}
 #actions.combat{margin:0;flex:1 0 auto}
 @media (max-height:430px){#actions.combat,#actions.combat .ordres{gap:5px}#actions.combat .bloc{padding:3px 8px;gap:2px}#actions.combat button{min-height:40px;padding:3px 8px}#actions.combat .d{width:22px;height:22px}#actions.combat .d i{width:4px;height:4px}}
 .ordres{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none}
 .recit{font-size:clamp(13px,3.8vh,16px)}
 .recit p{margin:0}
 #actions:has(#recit){margin:0;flex:1;min-height:0;justify-content:center}
@@ -910,7 +913,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 13 · 01/12 12:52', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 14 · 01/12 13:11', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1131,15 +1134,9 @@ Object.assign(A.scenes,{
     choix:[{t:'Trancher la corde', chance:{ok:[73,'La corde tombe, tranchée.'], nok:['125b','Elle se resserre !']}}]},
   '125b':{img:'p125', nom:'La corde serre', effets:{end:-1}, indice:['La corde vous étrangle.'],
     choix:[{t:'Trancher la corde', chance:{ok:[73,'La corde tombe, tranchée.'], nok:['125b','Elle se resserre encore !']}}]},
-  73:{img:'p073', nom:'Vers la rivière', indice:['Le sol devient sableux ; une rivière gronde devant vous.'], choix:suite(218)},
-
-  /* ---------- la rivière : fin de la zone ---------- */
-  218:{img:'p218', nom:'La rive sud', fin:'zone', indice:['Vous voici au bord de la rivière souterraine.']},
-  399:{img:'p218', nom:'Emporté par le courant', fin:'zone', indice:['Le courant vous dépose sur la rive sud.']},
-  143:{img:'p244', nom:'Une halte sur le sable', fin:'zone', indice:['Vous vous accroupissez pour manger. Le sable remue…']}
+  73:{img:'p073', nom:'Vers la rivière', indice:['Le sol devient sableux ; une rivière gronde devant vous.'], choix:suite(218)}
 });
 
-A.finZone={titre:'Zones 1 et 2 terminées', suite:'La suite viendra avec la zone 3.'};
 Object.assign(A.images,{[F]:'fromage',[P]:'potion-invisibilite',[Y]:'oeil-cyclope',[C]:'chandelle-bleue',
   'Piquets':'piquets','Casque de bronze':'casque-bronze','Casque de fer':'casque-fer','Épée de la rivière':'epee-riviere','Bâtons en Y':'baton-y'});
 A.armes=[A.arme,'Épée de la rivière'];
@@ -1196,6 +1193,113 @@ A.carte.liens.push(
 );
 })(AVENTURE);
 
+/* Zone 3 « La rivière souterraine » : s’ajoute aux données des zones 1 et 2.
+   « 218r » : la rive sud quand on y revient avec le droit de manger. */
+(function(A){
+'use strict';
+const va = (t,s,msg) => ({t,s,msg});
+const suite = s => [va('Continuer',s)];
+const piranhas = (e) => ({nom:'Piranhas',h:5,e});
+const traverser = [va('Sonner la cloche',3),va('Prendre le radeau',386),va('Franchir le pont',209),va('Nager',316)];
+const rive = () => ({img:'p218', nom:'La rive sud', grille:true,
+  actions:[{genre:'examen', id:'pancarte', t:'Lire la pancarte', r:'« Service du bac, tarif 2 pièces d’or. Sonnez S.V.P. »'}],
+  choix:traverser});
+
+Object.assign(A.scenes,{
+  /* ---------- la rive sud ---------- */
+  218:rive(),
+  '218r':Object.assign(rive(),{renouvelle:true, actions:rive().actions.concat({genre:'repas'})}),
+  399:{passe:218, msg:'Le courant vous dépose sur une rive.'},
+
+  /* en venant manger sur le sable */
+  143:{img:'p143', nom:'Le Ver géant', indice:['Le sable remue près de vos provisions : un Ver géant jaillit !'],
+    combat:{ennemis:[{nom:'Ver géant',h:7,e:7}], victoire:44, fuite:'143f', fuiteApres:3}},
+  44:{img:'p244', nom:'La fin du repas', effets:{repas:-1,end:4}, indice:['Vous finissez de manger, puis rangez vos affaires.'],
+    choix:[va('Entrer dans l’eau',399)]},
+  '143f':{img:'p316', nom:'Dans la rivière', effets:{repas:-1}, indice:['Vous plongez dans le courant : le repas entamé est perdu.'],
+    choix:suite(399)},
+
+  /* ---------- le bac ---------- */
+  3:{img:'p003', nom:'Le passeur', indice:['Un vieil homme arrive en barque et réclame 3 pièces d’or : « l’inflation »…'],
+    choix:[{t:'Payer 3 pièces d’or', s:272, payer:3},va('Le menacer',127)]},
+  127:{img:'p188', nom:'La colère du passeur', indice:['Il se redresse, se couvre de poils, ses dents s’allongent.'],
+    choix:[{t:'Offrir 5 pièces d’or', s:272, payer:5},va('Se préparer à l’attaque',188)]},
+  272:{img:'p003', nom:'En barque', indice:['Il se calme, vous fait traverser, amarre sa barque et disparaît.'], choix:suite(7)},
+  188:{img:'p188', nom:'Le Rat-Garou',
+    combat:{ennemis:[{nom:'Rat-Garou',h:8,e:5}], victoire:342, fuite:209}},
+  342:{img:'p007', nom:'Le corps disparu', effets:{or:2,cha:2},
+    indice:['Vous prenez ses pièces et ramez jusqu’à l’autre rive. Le corps du Rat-Garou a disparu !'], choix:suite(7)},
+
+  /* ---------- le radeau ---------- */
+  386:{img:'p386', nom:'Le radeau capricieux', indice:['Au milieu du courant, le radeau s’agite et cherche à vous jeter à l’eau !'],
+    choix:[va('Tenir bon',55),va('Sauter à l’eau',166)]},
+  55:{img:'p386', nom:'Dompter le radeau',
+    des:{n:2, contre:['cha','end'], ok:7, nok:166, label:'Tenir bon (2 dés)',
+      msgOk:'Vous touchez l’autre rive. Le radeau repart seul à la dérive.', msgNok:'Le radeau vous précipite dans l’eau !'}},
+  166:{img:'p316', nom:'Retour à la nage', indice:['L’eau est glacée. Le radeau, lui, retourne tout seul à son point de départ.'],
+    des:{n:1, jusqu:4, regle:'De 1 à 4, vous regagnez la rive.', ok:218, nok:158, label:'Nager (1 dé)',
+      msgOk:'Vous regagnez la rive sain et sauf.', msgNok:'Vos remous ont attiré quelque chose…'}},
+
+  /* ---------- le pont ---------- */
+  209:{img:'p209', nom:'Les planches pourries', indice:['Une planche casse net sous votre pied !'],
+    des:{n:1, jusqu:5, regle:'Un 6 vous fait tomber à l’eau.', ok:47, nok:158, label:'Garder l’équilibre (1 dé)',
+      msgOk:'Vous vous rétablissez.', msgNok:'Vous tombez dans la rivière !'}},
+  47:{img:'p209', nom:'La rambarde cède', indice:['Au milieu du pont, la rambarde se dérobe sous votre main.'],
+    des:{n:1, jusqu:5, regle:'Un 6 vous fait tomber à l’eau.', ok:298, nok:158, label:'Garder l’équilibre (1 dé)',
+      msgOk:'Vous vous rétablissez.', msgNok:'Vous tombez dans la rivière !'}},
+  298:{img:'p209', nom:'La mousse glissante', indice:['Vous glissez sur une plaque de mousse humide.'],
+    des:{n:1, jusqu:5, regle:'Un 6 vous fait tomber à l’eau.', ok:7, nok:86, label:'Garder l’équilibre (1 dé)',
+      msgOk:'Vous vous rattrapez et atteignez l’autre rive.', msgNok:'Vous tombez et nagez vers la rive la plus proche.'}},
+
+  /* ---------- à la nage ---------- */
+  316:{img:'p316', nom:'L’eau glacée', indice:['Vos mouvements attirent un remous à la surface.'],
+    des:{n:2, contre:'end', ok:151, nok:'218r', label:'Tester vos forces (2 dés)',
+      msgOk:'Vous nagez de toutes vos forces vers l’autre rive.', msgNok:'Vous préférez faire demi-tour.'}},
+  151:{img:'p151', nom:'Des yeux dans l’eau', indice:['Près de l’autre rive, des yeux de reptile vous observent. Vous nagez droit sur eux.'],
+    choix:[va('Faire demi-tour','151r'),va('Affronter les yeux',86),va('Contourner par le remous',158)]},
+  '151r':{img:'p316', nom:'Demi-tour', effets:{end:-1}, indice:['Vous regagnez la rive de départ, épuisé.'], choix:suite(218)},
+  158:{img:'p158', nom:'Les Piranhas', indice:['L’eau bouillonne : des piranhas !'],
+    combat:{ennemis:[piranhas(5)], victoire:'218r'}},
+
+  /* après deux assauts, on peut chercher à occuper le Crocodile en attendant le remous */
+  86:{img:'p086', nom:'Le Crocodile', indice:['Le remous se rapproche, attiré par le combat.'],
+    combat:{ennemis:[{nom:'Crocodile',h:7,e:6}], victoire:259,
+      decision:{apres:2, indice:'Le remous approche…', poursuivre:'L’achever', occuper:'L’occuper', blesse:'350f', intact:350, suite:'Voir le remous arriver'}}},
+  259:{img:'p316', nom:'Le remous', effets:{hab:1,cha:2},
+    indice:['Le remous s’acharne sur le Crocodile mort : il n’en reste rien. Vous vous hissez sur la rive.'], choix:suite(7)},
+  /* Crocodile indemne : le dé dit sur qui les Piranhas se jettent */
+  350:{img:'p158', nom:'L’assaut des Piranhas', indice:['Le remous vous entoure : des piranhas ! Le Crocodile est intact.'],
+    des:{n:1, jusqu:2, regle:'1 ou 2 : ils vous choisissent. 3 à 6 : ils choisissent le Crocodile.', ok:'350m', nok:'350f', label:'Lancer le dé',
+      msgOk:'La plupart se jettent sur vous !', msgNok:'La plupart se jettent sur le Crocodile !'}},
+  '350m':{img:'p158', nom:'Tous sur vous', combat:{ennemis:[piranhas(5)], victoire:'350v'}},
+  '350f':{img:'p158', nom:'Les derniers Piranhas', indice:['La plupart s’acharnent sur le Crocodile. Quelques-uns vous attaquent.'],
+    combat:{ennemis:[piranhas(1)], victoire:'350v'}},
+  '350v':{img:'p007', nom:'Sur la rive', effets:{cha:1}, indice:['Vous nagez jusqu’à l’autre rive.'],
+    actions:[{genre:'repas'}], choix:suite(7)},
+
+  /* ---------- la rive nord : fin de la zone ---------- */
+  7:{img:'p007', nom:'La rive nord', fin:'zone', indice:['Vous voici de l’autre côté de la rivière.']}
+});
+
+A.finZone={titre:'Zones 1 à 3 terminées', suite:'La suite viendra avec la zone 4.'};
+
+/* ---------- carte ----------
+   « courant » : on ne suit ce passage que dans un sens, porté par l’eau. */
+const L=A.carte.lieux;
+L.riviere1.sc.push(44,'143f'); delete L.riviere1.suite;
+delete L.riviere2.suite;
+Object.assign(L.riviere3,{x:20,dit:[-56,24],
+  sc:[218,'218r',399,3,127,188,386,55,166,209,47,298,316,151,'151r',158,86,350,'350m','350f']});
+delete L.riviere3.suite;
+L.rivenord={x:20,y:8,nom:'Rive nord',dit:[62,5],sc:[7,272,342,259,'350v'],suite:[0,1]};
+A.carte.liens.push(
+  ['riviere1','riviere3',[[17,-6],[22,-6],[22,6]],'courant'],
+  ['riviere2','riviere3',[[14,2],[20,2]],'courant'],
+  ['riviere3','rivenord',[],'courant']
+);
+
+})(AVENTURE);
+
 </script>
 <script>
 /* Moteur de jeu : règles, écran et sauvegarde. Il ne contient rien du livre. */
@@ -1223,7 +1327,7 @@ function chemin(de,vers){
   while(file.length){
     const p=file.shift();
     if(p===vers){const l=[];for(let q=vers;q!==null;q=d[q])l.unshift(q);return l;}
-    for(const [a,b] of A.carte.liens){const q=a===p?b:b===p?a:null;if(q&&!(q in d)){d[q]=p;file.push(q);}}
+    for(const [a,b,,genre] of A.carte.liens){const q=a===p?b:b===p&&genre!=='courant'?a:null;if(q&&!(q in d)){d[q]=p;file.push(q);}}
   }
   return [vers];
 }
@@ -1245,6 +1349,7 @@ const neuve=()=>({v:1,sc:A.debut,
 let E=neuve(), test=false, anim=false, sauvegardeOk=true;
 function nouvelleAventure(){const {vus,liens}=E.carte||carteVierge();E=neuve();E.carte={ici:null,vus,liens};}
 function sauver(){try{localStorage.setItem(CLE,JSON.stringify(E));localStorage.setItem(CLE_TEST,test?'1':'');sauvegardeOk=true;}catch(e){sauvegardeOk=false;}}
+let reprise=null; /* scène à rejouer au chargement */
 function charger(){
   try{
     test=!!localStorage.getItem(CLE_TEST);
@@ -1256,7 +1361,7 @@ function charger(){
       if(x.etape===undefined){const i=['hab','end','cha'].findIndex(k=>x.s[k].d===null);x.etape=i<0?3:i;x.lance=null;}
       /* partie commencée avant la carte : on reprend les derniers lieux traversés */
       if(!x.carte){x.carte=carteVierge();for(const s of (x.trace||[]).concat(x.sc))noter(x.carte,s);}
-      if(x.fin==='zone'&&!A.scenes[x.sc].fin)x.fin=null; /* la suite du livre est arrivée */
+      if(x.fin==='zone'&&!A.scenes[x.sc].fin){x.fin=null;reprise=x.sc;} /* la suite du livre est arrivée */
       E=x;
     }
   }catch(e){sauvegardeOk=false;}
@@ -1330,9 +1435,10 @@ function aller(id,messages){
   while(s.passe){arrivee.push({t:s.msg});id=s.passe;s=A.scenes[id];E.trace.push(id);}
   E.trace=E.trace.slice(-12);
   noter(E.carte,id);
+  if(s.renouvelle)delete E.fait[id+':repas'];
   E.sc=id;E.arrivee=arrivee;E.effets=[];E.jet=null;E.combat=null;E.blessure=null;
   if(s.effets)E.effets=appliquer(s.effets);
-  if(s.combat)E.combat={i:0,n:0,ennemis:s.combat.ennemis.map(x=>({nom:x.nom,h:x.h,e:x.e})),tour:null,note:'',fini:false};
+  if(s.combat)E.combat={i:0,n:0,ennemis:s.combat.ennemis.map(x=>({nom:x.nom,h:x.h,e:x.e,max:x.e})),tour:null,note:'',fini:false,decision:null};
   if(E.s.end.d!==null&&E.s.end.a<=0)mort();
   else if(s.fin)E.fin=s.fin;
   sauver();rendre();
@@ -1571,6 +1677,8 @@ function panneauCombat(sc){
     h('div',{class:'entre'},h('h2',{id:'ennemi'},c.fini?'Victoire':f.nom),c.ennemis.length>1&&!c.fini?h('span',{class:'restent'},(c.i+1)+' / '+c.ennemis.length):null),
     c.fini?null:h('div',{class:'entre'},h('span',null,'Hab. '+f.h),h('span',{class:'fort',id:'end-ennemi'},'End. '+Math.max(0,f.e))),
     c.fini||!bonusCombat(sc)?null:h('span',{class:'petit'},'Votre '+(bonusCombat(sc)>0?'bonus':'malus')+' au combat : '+(bonusCombat(sc)>0?'+':'−')+Math.abs(bonusCombat(sc))));
+  const D=sc.combat.decision;
+  if(D&&!c.fini&&!c.decision&&(c.n||0)>=D.apres)tete.append(h('span',{class:'accent',id:'decision'},D.indice));
   const resultat=t?h('div',{class:'bloc',id:'assaut'},
     h('div',{class:'assaut'},
       h('span',null,'Vous'),faces(t.jv),h('b',null,anim?'…':t.fv),
@@ -1584,7 +1692,13 @@ function panneauCombat(sc){
   }else{
     if(t&&!anim)actions.push(boutonsBlessure(t,t.cible==='ennemi'?'ennemi':'vous'));
     if(tombe)actions.push(bouton('Succomber',()=>{mort();cause(f.nom);commit();},{id:'succomber',class:'second'}));
-    else{
+    else if(D&&c.decision==='occuper'){
+      /* l’assaut supplémentaire est joué : la suite dépend de la blessure infligée */
+      actions.push(bouton(D.suite,()=>aller(f.e<f.max?D.blesse:D.intact),{id:'continuer',class:t&&t.bouclier?null:'plein'}));
+    }else if(D&&!c.decision&&(c.n||0)>=D.apres){
+      actions.push(h('div',{class:'grille'},bouton(D.poursuivre,()=>{c.decision='poursuivre';commit();},{id:'poursuivre'}),
+        bouton(D.occuper,()=>{c.decision='occuper';assaut();},{id:'occuper'})));
+    }else{
       actions.push(bouton('Lancer les dés',assaut,{id:'assaut-lancer',class:t&&t.bouclier?null:'plein'}));
       if(sc.combat.fuite&&(c.n||0)>=(sc.combat.fuiteApres||0))actions.push(bouton('Fuir (blessure)',()=>fuir(sc.combat.fuite),{id:'fuir',class:'second'}));
     }
@@ -1594,11 +1708,15 @@ function panneauCombat(sc){
 function panneauDes(sc){
   const d=sc.des,j=E.jet;
   if(!j){
-    return [d.contre?h('div',{class:'bloc'},'Réussite si les dés ne dépassent pas votre Habileté ('+E.s.hab.a+').'):null,
+    const contre=[].concat(d.contre||[]).map(k=>NOMS[k]+' ('+E.s[k].a+')');
+    const regle=d.regle||(contre.length>1?'Réussite si les dés ne dépassent ni votre '+contre.join(' ni votre ')+'.'
+      :contre.length?'Réussite si les dés ne dépassent pas votre '+contre[0]+'.':null);
+    return [regle?h('div',{class:'bloc',id:'regle'},regle):null,
       bouton(d.label||'Lancer '+d.n+(d.n>1?' dés':' dé'),()=>lancer(()=>{
         const v=des(d.n),total=somme(v),r={v,total,msg:[]};
-        if(d.contre){
-          r.ok=total<=E.s[d.contre].a;r.msg.push({t:r.ok?d.msgOk:d.msgNok});
+        if(d.contre||d.jusqu){
+          const limites=d.jusqu?[d.jusqu]:[].concat(d.contre).map(k=>E.s[k].a);
+          r.ok=limites.every(x=>total<=x);r.msg.push({t:r.ok?d.msgOk:d.msgNok});
           if(!r.ok&&d.perte)r.msg.push(...appliquer(d.perte));
         }else if(d.type==='perte'){
           r.msg.push(modifier(d.score,-total));
@@ -1612,7 +1730,7 @@ function panneauDes(sc){
         return {v,c:[],bilan:[['Total : '+total]]};
       }),{id:'des',class:'plein'})];
   }
-  const vers=d.contre?(j.ok?d.ok:d.nok):d.suite;
+  const vers=d.contre||d.jusqu?(j.ok?d.ok:d.nok):d.suite;
   return [h('div',{class:'bloc',id:'resultat'},h('div',{class:'entre'},faces(j.v),h('b',{class:'fort'},anim?'…':j.total)),
       anim?null:j.msg.map(m=>h('span',{class:m.mal?'mal fort':null},m.t))),
     anim?null:E.fin?panneauFin():bouton(d.apres||'Continuer',()=>aller(vers),{id:'continuer',class:'plein'})];
@@ -1642,17 +1760,21 @@ function panneauChoix(sc){
       if(!E.fait[cle(a.id)])l.push(bouton(a.t,()=>ouvrirEchange(a),{id:'echange'}));
     }
   }
+  /* « grille » : les choix se rangent par deux quand l’écran en propose beaucoup */
+  const range=sc.grille?h('div',{class:'grille'}):null;if(range)l.push(range);
   (sc.choix||[]).filter(c=>(!c.si||possede(c.si))&&!(c.sans&&possede(c.sans))).forEach((c,i)=>{
-    l.push(bouton(c.t,()=>{
+    const b=bouton(c.t,()=>{
       if(c.jeter){ouvrirLancer(c.jeter);return;}
       if(c.retirer)retirer(c.retirer);
+      if(c.payer){E.or-=c.payer;aller(c.s,[{t:'−'+c.payer+' pièces d’or'}]);return;}
       if(c.chance){
         const r=tester(),[vers,msg]=r.ok?c.chance.ok:c.chance.nok;
         aller(vers,[{t:msg,mal:!r.ok}].concat(test?[{t:r.detail,test:true}]:[]));
       }else if(c.fuite)fuir(c.fuite);
       else aller(c.s,c.msg?[{t:c.msg}]:[]);
     },{id:'choix-'+i,'data-vers':c.s||c.fuite||c.jeter||'chance',class:i===0&&sc.choix.length===1?'plein':null,
-      disabled:E.or<(c.or||0)||E.repas<(c.repas||0)}));
+      disabled:E.or<(c.or||c.payer||0)||E.repas<(c.repas||0)});
+    if(range)range.append(b);else l.push(b);
   });
   if(sc.effacerCarte)l.push(bouton('Effacer la carte',ouvrirEffacement,{id:'effacer-carte',class:'second'}));
   return l;
@@ -1796,15 +1918,16 @@ function dessinerCarte(){
     noms.append(s('text',{x:bx+dx/n*11,y:by+dy/n*11+8,class:'inconnu'},'?'));cadrer(bx+dx/n*8,by+dy/n*8,20,20);
   };
   /* un lien peut faire un coude : ses points intermédiaires suivent les deux lieux */
-  for(const [a,b,coude=[]] of C.liens){
+  for(const [a,b,coude=[],genre] of C.liens){
     const va=c.vus.includes(a),vb=c.vus.includes(b),points=[pos(a),...coude.map(([x,y])=>[x*PX,y*PY]),pos(b)];
     if(c.liens.includes([a,b].sort().join('|'))){
       for(const [x,y] of points.slice(1,-1))cadrer(x,y,20,20);
       encre.append(trait(points,'passage',a+b,1.1,{'data-lien':a+'|'+b}));
-      creux.append(trait(points,'couloir',a+b,1.1),trait(points,'grain',a+b,1.1));
+      if(genre==='courant')creux.append(trait(points,'couloir',a+b,1.1),trait(points,'courant',a+b,3.2));
+      else creux.append(trait(points,'couloir',a+b,1.1),trait(points,'grain',a+b,1.1));
     }else{
       if(va){const p=points[0],q=points[1];amorce(a,q[0]-p[0],q[1]-p[1]);}
-      if(vb){const p=points[points.length-1],q=points[points.length-2];amorce(b,q[0]-p[0],q[1]-p[1]);}
+      if(vb&&genre!=='courant'){const p=points[points.length-1],q=points[points.length-2];amorce(b,q[0]-p[0],q[1]-p[1]);}
     }
   }
   for(const id of c.vus){
@@ -1976,7 +2099,8 @@ $('quand-meme').addEventListener('click',()=>{document.body.classList.add('portr
 $('at-menu').addEventListener('click',ouvrirFiche);
 troisD=Des3D.monter($('des3d'),{surLancer:lancerCreation,surArret:desArretes});
 $('at-piste').classList.toggle('plat',!troisD);
-charger();rendre();
+charger();
+if(reprise!==null)aller(reprise);else rendre();
 /* les illustrations des objets sont chargées d’avance : elles doivent paraître sans attendre */
 for(const n of Object.values(A.images).concat(Object.keys(SYMBOLES).map(k=>'cle_'+k),'pieces-or'))new Image().src='obj/'+n+'.webp';
 window.JEU={etat:()=>E,aller,recommencer,son:Son.etat};
