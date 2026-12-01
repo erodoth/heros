@@ -64,7 +64,7 @@ h2{font-size:18px}
 .carte-tete button.plein{background:#3b2a15;border-color:#3b2a15;color:#f3e4bd}
 .legende{display:flex;align-items:center;gap:7px;font:19px var(--plume)}
 .legende i{width:17px;height:17px;border-radius:50%;border:2px solid #8c1c12;background:radial-gradient(circle,#8c1c12 0 3.5px,transparent 4px)}
-#defile{flex:1;min-height:0;display:flex;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+#defile{flex:1;min-height:0;display:flex;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #plan{display:block;flex:none;margin:auto;font-family:var(--plume);fill:none;stroke-linecap:round;stroke-linejoin:round}
 #plan .hachure{stroke:#3a2a14;stroke-width:.8;opacity:.75}
 #plan .passage{stroke:#2e2110;stroke-width:13;stroke-linecap:butt}
@@ -184,8 +184,9 @@ button.boire .vignette{width:46px;height:46px}
 .recap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
 .recap b{color:var(--accent);font-size:20px}
 .potions{display:flex;gap:8px}
-.potions button{flex:1 1 0;min-width:0;min-height:60px;line-height:1.15}
-.potions button span{display:block;font-weight:500;font-size:13px;opacity:.85}
+.potion{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+.potions button{min-width:0;min-height:60px;line-height:1.15}
+.potion p{margin:0;padding:0 2px;font-size:14px;line-height:1.25;color:var(--encre)}
 
 .voile{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.72);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #fenetre{background:#12171b;border:1.5px solid var(--trait);border-radius:12px;padding:10px 12px;width:min(640px,100%);display:flex;flex-direction:column;gap:8px;margin:auto}
@@ -929,7 +930,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 17 · 01/12 15:21', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 18 · 01/12 15:37', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1344,7 +1345,9 @@ A.carte.liens.push(
 'use strict';
 const CLE=A.id+'-v1', CLE_TEST=A.id+'-test';
 const NOMS={hab:'Habileté',end:'Vie',cha:'Chance'};
-const POTIONS={adresse:{nom:'Adresse',score:'hab'},vigueur:{nom:'Vigueur',score:'end'},fortune:{nom:'Bonne Fortune',score:'cha'}};
+const POTIONS={adresse:{nom:'Adresse',score:'hab',effet:'Remet votre Habileté à son score de départ.'},
+  vigueur:{nom:'Vigueur',score:'end',effet:'Remet votre Vie à son score de départ.'},
+  fortune:{nom:'Bonne Fortune',score:'cha',effet:'Ajoute 1 à votre Chance de départ, puis la remet à ce score.'}};
 const SYMBOLES={
   lune:['Lune','<path d="M15 3a9 9 0 1 0 6 15A8 8 0 0 1 15 3Z"/>'],
   etoile:['Étoile','<path d="M12 3l2.6 5.8 6.4.7-4.8 4.3 1.3 6.2L12 16.8 6.5 20l1.3-6.2L3 9.5l6.4-.7Z"/>'],
@@ -1612,11 +1615,12 @@ function atelier(sc){
       h('div',{class:'recap'},ETAPES.map(([k])=>h('span',null,NOMS[k],' ',h('b',null,E.s[k].d)))),
       h('div',{class:'potions'},Object.entries(POTIONS).map(([k,p])=>{
         const prise=E.potions.includes(k);
-        return bouton([imagePotion(k),p.nom,h('span',null,k==='fortune'?'Chance, départ +1':NOMS[p.score])],
+        return h('div',{class:'potion'},bouton([imagePotion(k),p.nom],
           ()=>{if(prise)E.potions.splice(E.potions.indexOf(k),1);else E.potions.push(k);commit();},
-          {id:'pot-'+k,class:prise?'plein':null,'aria-pressed':String(prise),disabled:!prise&&E.potions.length>=2});
+          {id:'pot-'+k,class:prise?'plein':null,'aria-pressed':String(prise),'aria-describedby':'effet-'+k,disabled:!prise&&E.potions.length>=2}),
+          h('p',{id:'effet-'+k},p.effet));
       })),
-      h('span',{class:'petit'},'Chaque potion sert une fois et rend le score de départ indiqué.'));
+      h('span',{class:'petit'},'Chaque potion ne sert qu’une fois.'));
     pied.replaceChildren(bouton('Partir',()=>aller(sc.suivant),{id:'partir',class:'plein',disabled:E.potions.length!==2}));
   }
 }
@@ -2045,7 +2049,51 @@ function cadrerCarte(defile,plan){
   const ici=plan.querySelector('.ici');
   if(ici){const a=ici.getBoundingClientRect(),b=defile.getBoundingClientRect();
     defile.scrollLeft+=a.left+a.width/2-(b.left+l/2);defile.scrollTop+=a.top+a.height/2-(b.top+ht/2);}
-  if(defile.scrollWidth>l+1||defile.scrollHeight>ht+1)$('fenetre').querySelector('.legende').append(' · glissez pour explorer');
+  /* de la carte entière (au moins moitié moins grande qu’à l’ouverture) jusqu’à trois fois l’échelle du dessin */
+  zoomerCarte(defile,plan,v,k,Math.min(k*.5,l/v[2],ht/v[3]),3);
+  $('fenetre').querySelector('.legende').append(' · glissez, pincez pour zoomer');
+}
+/* Un doigt déplace la carte, deux doigts la grossissent ou la réduisent autour de leur milieu. */
+function zoomerCarte(defile,plan,v,k,mini,maxi){
+  const doigts=new Map();let prise=null,attente=0;
+  const mesure=()=>{
+    const [a,b]=[...doigts.values()];
+    return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,ecart:Math.hypot(a.x-b.x,a.y-b.y)}:{x:a.x,y:a.y,ecart:0};
+  };
+  /* à chaque doigt posé ou levé : on retient le point de la carte situé sous les doigts */
+  const saisir=()=>{
+    if(!doigts.size){prise=null;return;}
+    const m=mesure(),r=plan.getBoundingClientRect();
+    prise={u:(m.x-r.left)/r.width,w:(m.y-r.top)/r.height,ecart:m.ecart,k};
+  };
+  const suivre=()=>{
+    attente=0;if(!prise)return;
+    const m=mesure();
+    if(prise.ecart>10&&m.ecart){
+      k=Math.max(mini,Math.min(maxi,prise.k*m.ecart/prise.ecart));
+      plan.style.width=v[2]*k+'px';plan.style.height=v[3]*k+'px';
+    }
+    const r=plan.getBoundingClientRect();
+    defile.scrollLeft+=r.left+prise.u*r.width-m.x;defile.scrollTop+=r.top+prise.w*r.height-m.y;
+  };
+  const finir=()=>{if(attente){cancelAnimationFrame(attente);suivre();}};
+  defile.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    finir();doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{defile.setPointerCapture(e.pointerId);}catch(_){}
+    saisir();
+  });
+  defile.addEventListener('pointermove',e=>{
+    if(!doigts.has(e.pointerId))return;
+    doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(!attente)attente=requestAnimationFrame(suivre);
+  });
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])defile.addEventListener(t,e=>{
+    if(!doigts.has(e.pointerId))return;
+    finir();doigts.delete(e.pointerId);saisir();
+  });
+  /* Safari : ne pas zoomer la page entière à la place de la carte */
+  for(const t of ['gesturestart','gesturechange'])defile.addEventListener(t,e=>e.preventDefault());
 }
 function ouvrirNumeros(){
   const ids=Object.keys(A.scenes).filter(k=>!A.scenes[k].passe&&/^\d+$/.test(k));
