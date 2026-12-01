@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Montagne de Feu, zone 1</title>
+<title>Montagne de Feu</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b0e11">
 <meta name="mobile-web-app-capable" content="yes">
@@ -62,7 +62,8 @@ h2{font-size:18px}
 .carte-tete button.plein{background:#3b2a15;border-color:#3b2a15;color:#f3e4bd}
 .legende{display:flex;align-items:center;gap:7px;font:19px var(--plume)}
 .legende i{width:17px;height:17px;border-radius:50%;border:2px solid #8c1c12;background:radial-gradient(circle,#8c1c12 0 3.5px,transparent 4px)}
-#plan{display:block;width:100%;flex:1;min-height:0;font-family:var(--plume);fill:none;stroke-linecap:round;stroke-linejoin:round}
+#defile{flex:1;min-height:0;display:flex;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+#plan{display:block;flex:none;margin:auto;font-family:var(--plume);fill:none;stroke-linecap:round;stroke-linejoin:round}
 #plan .hachure{stroke:#3a2a14;stroke-width:.8;opacity:.75}
 #plan .passage{stroke:#2e2110;stroke-width:13;stroke-linecap:butt}
 #plan .mur{stroke:#2e2110;stroke-width:10;fill:#ddc690}
@@ -129,6 +130,12 @@ ul.objets .vignette{width:100%;height:clamp(40px,12.5vh,84px)}
 ul.objets li span{display:flex;align-items:center;justify-content:center;gap:3px}
 button.boire{display:flex;align-items:center;gap:8px;text-align:left;padding:2px 8px}
 button.boire .vignette{width:46px;height:46px}
+#fenetre:has(.confirmer){width:min(480px,100%)}
+.confirmer{display:flex;flex-direction:column;gap:8px}
+.effet{display:flex;align-items:center;gap:12px}
+.effet .vignette{width:clamp(60px,22vh,100px);height:clamp(60px,22vh,100px)}
+.effet p{margin:0 0 4px}
+#potion-calcul{font-size:20px;color:var(--accent)}
 .compte{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:8px}
 .compte .vignette{width:46px;height:46px}
 .compte b{font-size:20px}
@@ -195,6 +202,8 @@ li:last-child{border-bottom:0}
 @media (max-height:340px){#actions.combat,#actions.combat .ordres{gap:3px}#actions.combat button{min-height:34px;font-size:14px}#actions.combat .bloc{font-size:14px;line-height:1.15}#actions.combat h2{font-size:15px}#scores{min-height:34px}#scores b{font-size:16px}#carte{min-height:34px}#scores:has(b) span{line-height:.95}#scores small{font-size:10px}}
 @media (max-width:620px){.colonnes{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.mise button{min-width:48px;font-size:20px}
+.mise b{min-width:2ch;text-align:center}
 
 </style>
 </head>
@@ -851,8 +860,7 @@ const scenes = {
   303:{img:'p303', nom:'La herse', indice:['La herse ne cédera pas. Deux leviers dépassent du mur.'],
     choix:[va('Levier de gauche',243),va('Levier de droite',128)]},
   243:{img:'p303', nom:'Le levier piégé', indice:['Piège ! Ce levier est une lame : elle vous entaille la main.','Le dé dira laquelle.'],
-    des:{n:1, type:'main', suite:128, label:'Lancer le dé', apres:'Tirer le levier de droite'}},
-  128:{img:'p303', nom:'La herse se lève', fin:'zone', indice:['La herse se lève : la zone 1 est franchie.']}
+    des:{n:1, type:'main', suite:128, label:'Lancer le dé', apres:'Tirer le levier de droite'}}
 };
 
 /* Carte du joueur : les lieux (et les paragraphes qui s'y déroulent) et les passages qui les relient.
@@ -893,7 +901,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 9 · 01/12 11:27', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 11 · 01/12 12:00', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -904,6 +912,280 @@ return {
   memos:{formule:'Formule contre le souffle des Dragons'}
 };
 })();
+
+/* Zone 2 « Galeries avant la rivière » : s’ajoute aux données de la zone 1.
+   Les clés numériques sont les paragraphes ; « r8 » désigne la pièce derrière la porte du paragraphe 8. */
+(function(A){
+'use strict';
+const G = 'Passage de gauche', D = 'Passage de droite', T = 'Tout droit';
+const va = (t,s,msg) => ({t,s,msg});
+const ecoute = (r,son) => ({genre:'ecoute', t:'Écouter à la porte', r, son});
+const suite = s => [va('Continuer',s)];
+const retour = (passe,msg) => ({passe, msg});
+const silence = [ecoute('Silence.')];
+const porte = (img,nom,s,autre,actions) => ({img, nom, actions:actions||silence,
+  choix:autre?[va('Ouvrir la porte',s),autre]:[va('Ouvrir la porte',s)]});
+const F = 'Fromage', P = 'Potion d’Invisibilité (1 dose)', Y = 'Œil du Cyclope', C = 'Chandelle Bleue';
+const chauve = {nom:'Chauves-souris géantes', h:6, e:6};
+const araignee = {nom:'Araignée géante', h:7, e:8};
+const geant = {nom:'Géant', h:8, e:9};
+const murs = (...k) => {const m={g:['Ramper vers la gauche',355],f:['Ramper droit devant',265],d:['Ramper vers la droite',181]};return k.map(x=>va(m[x][0],m[x][1]));};
+
+Object.assign(A.scenes,{
+  /* la herse franchie */
+  128:{img:'p303', nom:'La herse se lève', indice:['La herse disparaît dans le plafond.','Au-delà, le passage se divise.'],
+    choix:[va(G,210),va(D,58)]},
+
+  /* ---------- aile de gauche : l’Ogre ---------- */
+  210:{img:'p210', nom:'Bifurcation', choix:[va(T,225),va(D,357)]},
+  357:{img:'p357', nom:'La grande caverne', choix:[va('Entrer dans la caverne',57),va('Revenir sur vos pas',269)]},
+  57:{img:'p057', nom:'L’Ogre', indice:['Tapi dans un creux, vous voyez rentrer un Ogre armé d’une massue.'],
+    choix:[va('L’attaquer',16),
+      {t:'Vous glisser dehors', chance:{ok:[269,'Il ne vous a pas vu.'], nok:[16,'Un caillou roule sous votre pied : il vous a entendu !']}},
+      {t:'Faire diversion', jeter:269}]},
+  16:{img:'p057', nom:'Combat contre l’Ogre', combat:{ennemis:[{nom:'Ogre',h:8,e:10}], victoire:50, fuite:269, fuiteApres:2}},
+  50:{img:'p357', nom:'Le sac de l’Ogre', indice:['À son cou pend un petit sac : une clé de bronze.'],
+    actions:[{genre:'prise', id:'cle', t:'Prendre la clé', effets:{cle:'lune'}}], choix:[va('Sortir',269)]},
+  269:retour(225,'Vous revenez à la bifurcation et filez par l’autre passage.'),
+
+  225:{img:'p225', nom:'Passage étroit', choix:[va(T,77),va('Le couloir étroit, à gauche',63)]},
+  63:{img:'p063', nom:'Le boyau', indice:['Le plafond s’abaisse. Un rire résonne autour de vous.'],
+    choix:[va('Poursuivre',281),va('Revenir en arrière',10)]},
+  281:{img:'p063', nom:'Impasse', indice:['Même à quatre pattes, impossible d’avancer davantage.'], choix:[va('Rebrousser chemin',10)]},
+  10:retour(77,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+
+  77:{img:'p077', nom:'Abri dans la roche', indice:['Un creux dans le mur : un abri sûr.'],
+    actions:[{genre:'repas'}], choix:[va(G,18),va(D,345)]},
+  18:{img:'p018', nom:'Le sol se dérobe', indice:['Un craquement : le sol cède sous vos pieds !'],
+    choix:[{t:'Bondir en arrière', chance:{ok:[261,'Vous sautez juste à temps.'], nok:[348,'Trop tard : vous tombez dans une fosse.']}}]},
+  261:retour(345,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+  348:{img:'p348', nom:'Le Troll', effets:{end:-1}, indice:['Cheville tordue… et un Troll surgit.'],
+    choix:[{t:'Boire la Potion d’Invisibilité', s:51, si:P, retirer:P},{t:'Combattre le Troll', s:331, sans:P}]},
+  51:{img:'p348', nom:'Invisible', effets:{cha:2}, indice:['Le Troll vous cherche en vain et rentre chez lui.'], choix:suite(287)},
+  331:{img:'p348', nom:'Combat contre le Troll', combat:{ennemis:[{nom:'Troll',h:8,e:8}], victoire:287}},
+  287:{img:'p287', nom:'Porte aux grattements', actions:[ecoute('Des grattements.','p287')], choix:[va('Ouvrir la porte','r287')]},
+  r287:{img:'p287b', nom:'Les Rats géants', indice:['Trois Rats géants rongent des os entre vous et la porte d’en face.'],
+    choix:[{t:'Leur jeter le fromage', s:32, si:F, retirer:F},{t:'Affronter les Rats', s:309, sans:F}]},
+  32:{img:'p287b', nom:'Le fromage', effets:{cha:2}, indice:['Les Rats se disputent le fromage : la voie est libre.'], choix:suite(124)},
+  309:{img:'p287b', nom:'Combat contre les Rats', indice:['Votre cri en fait reculer deux : ils viendront un par un.'],
+    combat:{ennemis:[{nom:'1er Rat',h:5,e:4},{nom:'2e Rat',h:6,e:3},{nom:'3e Rat',h:5,e:5}], victoire:124}},
+  124:{img:'p124', nom:'Bifurcation', choix:[va(T,138),va(D,76)]},
+  138:{img:'p138', nom:'La caverne du Géant', indice:['Un Géant dévore un cochon et ne vous a pas vu.'],
+    choix:[{t:'L’affronter', chance:{ok:[163,'La carcasse qu’il vous lance vous manque.'], nok:['163b','La carcasse qu’il vous lance vous heurte !']}},
+      va('Revenir sur vos pas',351)]},
+  163:{img:'p138', nom:'Combat contre le Géant', combat:{ennemis:[geant], victoire:28, fuite:351, fuiteApres:3}},
+  '163b':{img:'p138', nom:'Combat contre le Géant', effets:{end:-1}, combat:{ennemis:[geant], victoire:28, fuite:351, fuiteApres:3}},
+  28:{img:'p138', nom:'Le Géant est mort', effets:{cha:2,hab:2,or:8}, indice:['Dans sa bourse : de l’or. La deuxième chaise vous inquiète.'],
+    choix:[va('Repartir',351)]},
+  351:retour(76,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+  76:{img:'p076', nom:'La flèche gravée', indice:['Une flèche gravée dans le mur montre le chemin.'], choix:[va('Suivre la flèche',244)]},
+
+  345:{img:'p345', nom:'Bifurcation', choix:[va(T,381),va(G,311)]},
+  381:{img:'p381', nom:'Porte aux inscriptions', actions:[ecoute('Silence.'),
+      {genre:'examen', id:'inscriptions', t:'Examiner les inscriptions', r:'Aucune ne vous est compréhensible.'}],
+    choix:[va('Ouvrir la porte',84),va('Revenir sur vos pas',280)]},
+  84:{img:'p084', nom:'Le vieux joueur', indice:['Une créature ailée sur l’épaule, il agite deux dés et vous invite à vous asseoir.'],
+    choix:[va('S’asseoir',204),va('Quitter la pièce',280),va('L’attaquer',377)]},
+  204:{img:'p084', nom:'Une mise ?', indice:['Il demande si vous êtes homme à jouer de l’argent.'],
+    choix:[{t:'Jouer (1 pièce d’or au moins)', s:130, or:1},va('Quitter la pièce',280),va('L’attaquer',377)]},
+  130:{img:'p084', nom:'La partie de dés', jeu:{max:20, prime:{hab:2,end:2,cha:2}, sortie:280}},
+  377:{img:'p377', nom:'Le Diablotin ailé', indice:['Le vieillard s’enfuit par une porte secrète. Sa créature attaque.'],
+    combat:{ennemis:[{nom:'Diablotin ailé',h:5,e:7}], victoire:196}},
+  196:{img:'p377', nom:'La fouille', effets:{or:5}, indice:['La porte secrète reste introuvable. Un tiroir livre quelques pièces.'],
+    choix:[va('Repartir',280)]},
+  280:retour(311,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+
+  311:porte('p311','Porte au bout du couloir','r311'),
+  r311:{img:'p311b', nom:'La salle aux dalles', indice:['Au sol, des dalles en forme de mains et d’étoiles.'],
+    choix:[va('Traverser au hasard',305),va('Marcher sur les étoiles',178),va('Marcher sur les mains',108)]},
+  305:{img:'p311b', nom:'Premier pas', choix:[{t:'Avancer',chance:{ok:['305b','La dalle tient.'], nok:[108,'Une dalle en forme de main !']}}]},
+  '305b':{img:'p311b', nom:'Deuxième pas', choix:[{t:'Avancer encore',chance:{ok:['305c','La dalle tient.'], nok:[108,'Une dalle en forme de main !']}}]},
+  '305c':{img:'p311b', nom:'Dernier pas', choix:[{t:'Atteindre la porte',chance:{ok:[162,'Vous avez traversé.'], nok:[108,'Une dalle en forme de main !']}}]},
+  178:{img:'p311b', nom:'Les étoiles', indice:['Sur la pointe des pieds, vous atteignez la porte.'], choix:suite(162)},
+  108:{img:'p108', nom:'La main', indice:['Une main fantôme vous saisit la cheville.'],
+    combat:{ennemis:[{nom:'Main',h:6,e:4}], victoire:185}},
+  185:{img:'p108', nom:'La main vaincue', effets:{cha:2}, indice:['Toutes les mains retombent. Vous finissez sur les étoiles.'], choix:suite(162)},
+  162:{img:'p162', nom:'Bifurcation', choix:[va(T,23),va(G,69)]},
+  23:{img:'p023', nom:'Porte solide', actions:silence, choix:[va('Ouvrir la porte',326),va('Revenir sur vos pas',229)]},
+  326:{img:'p326', nom:'La clé d’or', indice:['Une clé d’or pend au mur du fond.'],
+    choix:[va('Aller chercher la clé',35),va('La laisser et ressortir',229)]},
+  35:{img:'p035', nom:'Le piège', indice:['La porte se referme. Un gaz âcre siffle du plafond.'],
+    choix:[va('Fuir par la porte',136),va('Retenir son souffle et saisir la clé',361)]},
+  361:{img:'p035', nom:'Dans le gaz', effets:{cle:'flamme'}, indice:['Vous décrochez la clé. Vos poumons brûlent.'],
+    des:{n:2, contre:'hab', ok:136, nok:136, perte:{hab:-2,end:-3}, label:'Atteindre la porte (2 dés)',
+      msgOk:'Vous tenez jusqu’à la porte !', msgNok:'Vous respirez une bouffée de gaz.'}},
+  136:retour(229,'Vous refermez la porte derrière vous et respirez.'),
+  229:retour(69,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+  69:{img:'p069', nom:'La flèche gravée', indice:['Une flèche gravée dans le roc montre le chemin.'], choix:[va('Suivre la flèche',244)]},
+  244:{img:'p244', nom:'La rivière', indice:['Aucun moyen de gagner l’autre rive. Le courant s’engouffre dans la roche.'],
+    choix:[{t:'S’asseoir et manger', s:143, repas:1},va('Sauter et suivre le courant',399)]},
+
+  /* ---------- aile de droite : le banc ---------- */
+  58:{img:'p058', nom:'Le banc', actions:[{genre:'examen', id:'pancarte', t:'Lire la pancarte', r:'« Repose-toi ici, voyageur fourbu. »'}],
+    choix:[{t:'S’asseoir et manger', s:15, repas:1},va('Continuer',367)]},
+  15:{img:'p058', nom:'Le banc enchanté', effets:{repas:-1,end:6,hab:1}, indice:['Vos courbatures s’effacent : ce banc est enchanté.'],
+    choix:[va('Repartir',367)]},
+  367:{img:'p367', nom:'Bifurcation', choix:[va(G,235),va(D,323)]},
+  235:{img:'p235', nom:'Bifurcation', choix:[va(T,5),va(G,176)]},
+  176:{img:'p176', nom:'Entrée de la grotte', indice:['Une grotte obscure, sans issue visible.'],
+    choix:[va('Entrer',270),va('Revenir sur vos pas',375)]},
+  270:{img:'p270', nom:'La grotte aux bottes', indice:['Au fond, des bottes qui semblent neuves.'],
+    choix:[va('Essayer les bottes',394),va('Explorer la grotte',61),va('Repartir',375)]},
+  61:{img:'p061', nom:'L’Araignée', indice:['Une Araignée géante vous a suivi.'],
+    combat:{ennemis:[araignee], victoire:29, fuite:375, fuiteApres:2}},
+  29:retour(375,'La grotte ne cache rien d’autre.'),
+  394:{img:'p061', nom:'Les bottes piégées', indice:['Les bottes vous clouent au sol… et une Araignée géante approche.'],
+    combat:{ennemis:[araignee], bonus:-2, victoire:232}},
+  232:{img:'p061', nom:'Libéré', indice:['Vous tailladez les bottes et vous dégagez.'], choix:[va('Repartir',375)]},
+  375:retour(5,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+
+  5:{img:'p005', nom:'Porte au chantonnement', actions:[ecoute('Quelqu’un chantonne gaiement.','p005')],
+    choix:[va('Frapper et entrer',97),va('Continuer',292)]},
+  97:{img:'p097', nom:'Le vieil homme', indice:['Un petit homme âgé, au milieu d’un fouillis de vaisselle et de livres.'],
+    choix:[va('Lui parler',334),va('L’attaquer',247),va('Repartir',292)]},
+  334:{img:'p097', nom:'La boutique', indice:['« Une Chandelle Bleue ? Vous pourriez en avoir besoin plus tôt que vous ne croyez… »'],
+    actions:[{genre:'achat', id:'chandelle', t:'Acheter la Chandelle Bleue', prix:20, effets:{objet:C}}],
+    choix:[va('Quitter la boutique',292)]},
+  247:{img:'p097', nom:'Un mur invisible', effets:{end:-2}, indice:['Il lève la main : vous heurtez le vide. « Pauvre imbécile ! »'],
+    choix:[va('Ressortir',292)]},
+  292:porte('p292','Porte massive','r292'),
+  r292:{img:'p292b', nom:'Les peintures hurlantes', indice:['Votre lanterne s’éteint. Des hurlements montent, insupportables.'],
+    choix:[{t:'Prendre la Chandelle Bleue', s:239, si:C},{t:'Chercher un mur à tâtons', s:40, sans:C}]},
+  239:{img:'p239', nom:'La lumière bleue', effets:{cha:1}, indice:['La chandelle s’allume seule. Les cris se taisent, les figures peintes s’agitent.'],
+    choix:[va('Franchir la porte',88),va('Examiner les peintures',149)]},
+  149:{img:'p040', nom:'La chandelle s’éteint', indice:['Les cris reprennent, plus aigus. Vous tombez à genoux.'], choix:murs('g','f','d')},
+  40:{img:'p040', nom:'Dans le noir', effets:{hab:-1}, indice:['La douleur est insupportable.'], choix:murs('g','f','d')},
+  181:{img:'p040', nom:'Pas de porte à droite', effets:{hab:-1}, choix:murs('g','f')},
+  355:{img:'p040', nom:'Pas de porte à gauche', effets:{hab:-1}, choix:murs('f','d')},
+  265:{img:'p040', nom:'Une porte !', indice:['Vos doigts trouvent une poignée : elle tourne.'], choix:suite(88)},
+  88:{img:'p088', nom:'La fontaine', actions:[{genre:'examen', id:'pancarte', t:'Lire la pancarte', r:'En langue des Lutins : « … non potable ».'}],
+    choix:[va('Boire',216),va('Quitter la pièce',384)]},
+  216:{img:'p088', nom:'Eau de jouvence', effets:{end:4,restaurer:['hab','cha']}, indice:['Une force bienfaisante vous envahit.'],
+    actions:[{genre:'repas'}], choix:[va('Quitter la pièce',384)]},
+  384:{img:'p384', nom:'Bifurcation', choix:[va(T,307),va(G,262)]},
+  307:{img:'p307', nom:'Porte de fer', actions:silence, choix:[va('Ouvrir la porte',134),va('Revenir sur vos pas',87)]},
+  134:{img:'p134', nom:'Les deux casques', indice:['Sur la table, deux casques à votre taille.'],
+    choix:[va('Essayer le casque de bronze',202),va('Essayer le casque de fer',325),va('Repartir',87)]},
+  202:{img:'p134', nom:'Le casque maudit', effets:{hab:-1,objet:'Casque de bronze'}, indice:['Une douleur au front… et impossible de l’ôter.'],
+    choix:[va('Repartir',87)]},
+  325:{img:'p134', nom:'Le casque enchanté', effets:{objet:'Casque de fer'}, indice:['Une force vous envahit : +1 à votre force d’attaque tant que vous le portez.'],
+    choix:[va('Repartir',87)]},
+  87:retour(262,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+  262:{img:'p262', nom:'Bifurcation', choix:[va(G,251),va(D,199)]},
+  199:{img:'p199', nom:'Les Hommes des cavernes', indice:['Deux Hommes des cavernes vous barrent la sortie.'],
+    combat:{ennemis:[{nom:'1er Homme des cavernes',h:7,e:6},{nom:'2e Homme des cavernes',h:6,e:4}], victoire:283}},
+  283:retour(251,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+  251:{img:'p251', nom:'Les Chauves-souris', indice:['Au bord de l’eau, trois Chauves-souris géantes fondent sur vous.'],
+    combat:{ennemis:[chauve], victoire:344, fuite:399}},
+  344:{img:'p344', nom:'L’épée sous l’eau', indice:['Une épée légère brille au fond de l’eau.','Une voix souffle : « Jette ton ancienne épée. »'],
+    choix:[va('Jeter l’ancienne épée',56),va('Garder les deux épées',153)]},
+  56:{img:'p344', nom:'« Merci ! »', effets:{epee:'Épée de la rivière'}, indice:['L’eau gargouille : « Merci ! »'],
+    choix:[va('Plonger et suivre le courant',399)]},
+  153:{img:'p344', nom:'L’épée rebelle', effets:{end:-1}, indice:['La nouvelle lame vous entaille, devient molle : vous la jetez à l’eau.'],
+    choix:[va('Plonger et suivre le courant',399)]},
+
+  323:{img:'p323', nom:'Bifurcation', choix:[va(T,255),va(G,8)]},
+  255:{img:'p255', nom:'Porte massive', choix:[va('Ouvrir la porte',193),va('Revenir sur vos pas',93)]},
+  193:{img:'p193', nom:'La statue du Cyclope', indice:['L’œil de la statue est une pierre précieuse.'],
+    choix:[va('Dessertir la pierre',338),va('Repartir',93)]},
+  338:{img:'p338', nom:'Le Cyclope de fer', indice:['La statue s’anime et descend de son socle !'],
+    combat:{ennemis:[{nom:'Cyclope de fer',h:10,e:10}], victoire:75, fuite:93}},
+  75:{img:'p193', nom:'Le joyau', effets:{cha:3,objet:Y,cle:'oeil'}, indice:['La pierre est à vous. Derrière une plaque sur sa poitrine : une clé.'],
+    actions:[{genre:'repas'}], choix:[va('Repartir',93)]},
+  93:retour(8,'Vous revenez à la bifurcation et prenez l’autre passage.'),
+  8:porte('p008','Porte solide','r8'),
+  r8:{img:'p008b', nom:'Le Barbare fou', indice:['Un cri dans votre dos : un Barbare brandit sa hache.'],
+    combat:{ennemis:[{nom:'Barbare',h:7,e:6}], victoire:273, fuite:189}},
+  273:{img:'p008b', nom:'La mallette', indice:['Une mallette de bois : cinq piquets taillés en pointe.'],
+    actions:[{genre:'prise', id:'piquets', t:'Prendre les piquets', effets:{objet:'Piquets'}}], choix:[va('Franchir la porte du fond',189)]},
+  189:porte('p008','Seconde porte','r189'),
+  r189:{img:'p189', nom:'La galerie de tableaux', choix:[va('Traverser la salle',90),va('Contempler les tableaux',25)]},
+  25:{img:'p025', nom:'Le portrait de la Sorcière', effets:{hab:-1}, indice:['Une plaque porte le nom de Zagor. Ses yeux vous suivent.'],
+    choix:[va('Fuir par la porte',90),va('Chercher une arme dans le sac',340)]},
+  340:{img:'p025', nom:'Combattre le regard', indice:['Rien dans votre sac ne semble efficace. Reste à essayer…'],
+    choix:[va('Lacérer la toile à l’épée',388),
+      {t:'Brandir l’Œil du Cyclope', s:31, si:Y},{t:'Le transpercer d’un piquet', s:241, si:'Piquets'},
+      {t:'Jeter le fromage', s:45, si:F, retirer:F}]},
+  388:{img:'p025', nom:'L’épée se retourne', effets:{end:-1,hab:-1}, indice:['Votre épée s’envole et vous égratigne la joue.'], choix:[va('Ramasser l’épée et sortir',90)]},
+  31:{img:'p025', nom:'Le regard vaincu', effets:{hab:2}, indice:['Devant la pierre, les yeux deviennent blancs. Première victoire !'], choix:[va('Sortir',90)]},
+  241:{img:'p025', nom:'Une force invisible', effets:{hab:-1}, indice:['On vous tord le poignet : le piquet tombe. Vous fuyez.'], choix:[va('Sortir',90)]},
+  45:{img:'p025', nom:'Un rire sinistre', indice:['Le fromage rebondit. Les murs se moquent de vous.'], choix:[va('Sortir',90)]},
+  90:{img:'p090', nom:'La niche', indice:['Une niche à l’abri, avec une pierre pour s’asseoir.'],
+    actions:[{genre:'repas'}], choix:[va('Continuer',253)]},
+  253:porte('p253','Porte à la poignée d’os','r253'),
+  r253:{img:'p253b', nom:'La pièce en forme de poire', indice:['Dans les gravats : deux morceaux de bois et une corde.'],
+    choix:[va('Examiner les morceaux de bois',328),va('Examiner la corde',125),va('Franchir la porte',73)]},
+  328:{img:'p253b', nom:'Les bâtons en Y', indice:['Deux bâtons en forme de Y. Les emporter oblige à laisser un objet.'],
+    actions:[{genre:'echange', id:'batons', t:'Prendre les bâtons', objet:'Bâtons en Y'}],
+    choix:[va('Examiner la corde',125),va('Franchir la porte',73)]},
+  125:{img:'p125', nom:'La corde vivante', indice:['La corde s’enroule vers votre cou !'],
+    choix:[{t:'Trancher la corde', chance:{ok:[73,'La corde tombe, tranchée.'], nok:['125b','Elle se resserre !']}}]},
+  '125b':{img:'p125', nom:'La corde serre', effets:{end:-1}, indice:['La corde vous étrangle.'],
+    choix:[{t:'Trancher la corde', chance:{ok:[73,'La corde tombe, tranchée.'], nok:['125b','Elle se resserre encore !']}}]},
+  73:{img:'p073', nom:'Vers la rivière', indice:['Le sol devient sableux ; une rivière gronde devant vous.'], choix:suite(218)},
+
+  /* ---------- la rivière : fin de la zone ---------- */
+  218:{img:'p218', nom:'La rive sud', fin:'zone', indice:['Vous voici au bord de la rivière souterraine.']},
+  399:{img:'p218', nom:'Emporté par le courant', fin:'zone', indice:['Le courant vous dépose sur la rive sud.']},
+  143:{img:'p244', nom:'Une halte sur le sable', fin:'zone', indice:['Vous vous accroupissez pour manger. Le sable remue…']}
+});
+
+A.finZone={titre:'Zones 1 et 2 terminées', suite:'La suite viendra avec la zone 3.'};
+Object.assign(A.images,{[F]:'fromage',[P]:'potion-invisibilite',[Y]:'oeil-cyclope',[C]:'chandelle-bleue',
+  'Piquets':'piquets','Casque de bronze':'casque-bronze','Casque de fer':'casque-fer','Épée de la rivière':'epee-riviere','Bâtons en Y':'baton-y'});
+A.armes=[A.arme,'Épée de la rivière'];
+A.nonAbandonnable.push('Casque de bronze');
+A.habileteObjets={'Épée de la rivière':1};
+A.bonusAttaque={'Casque de fer':1};
+
+/* ---------- carte ----------
+   x vers la droite, y vers le bas ; seules les liaisons comptent. */
+const L=A.carte.lieux;
+delete L.herse.suite;L.herse.sc=[303,243,128];
+const pt=(x,y,sc,nom,dit)=>({x,y,sc,nom,dit});
+const po=(x,y,sc)=>({x,y,genre:'porte',sc});
+const sa=(x,y,nom,sc)=>({x,y,genre:'salle',nom,sc});
+Object.assign(L,{
+  /* aile de gauche */
+  b210:pt(9,-4,[210]), seuilogre:pt(8,-4,[357]), ogre:sa(7,-4,'Caverne de l’Ogre',[57,16,50]),
+  b225:pt(10,-4,[225]), boyau:pt(10,-5,[63,281],'Boyau',[-36,5]),
+  abri:pt(11,-4,[77],'Abri',[26,-12]), fosse2:pt(11,-6,[18,348,51,331],'Sol effondré',[0,-24]),
+  prats:po(12,-6,[287]), rats:sa(13,-6,'Salle des Rats',['r287',32,309]),
+  b124:pt(14,-6,[124]), seuilgeant:pt(15,-6,[138]), geant:sa(16,-6,'Caverne du Géant',[163,'163b',28]),
+  fleche1:pt(14,-4,[76],'Flèche',[0,30]),
+  b345:pt(11,-3,[345]), pjoueur:po(11,-2,[381]), joueur:sa(11,-1,'Le vieux joueur',[84,204,130,377,196]),
+  pdalles:po(14,-3,[311]), dalles:sa(15,-3,'Salle aux dalles',['r311',305,'305b','305c',178,108,185]),
+  b162:pt(16,-3,[162]), pcle:po(17,-3,[23]), cle:sa(18,-3,'La clé d’or',[326,35,361]),
+  fleche2:pt(16,-4,[69],'Flèche',[34,5]),
+  riviere1:{x:15,y:-4,nom:'Rivière',sc:[244,143],dit:[0,30],suite:[0,-1]},
+  /* aile de droite : le banc */
+  banc:pt(9,3,[58,15],'Banc',[-34,5]), b367:pt(9,4,[367]),
+  b235:pt(10,4,[235]), seuilbottes:pt(10,3,[176]), bottes:sa(10,2,'La grotte',[270,61,394,232]),
+  pchant:po(11,4,[5]), marchand:sa(11,3,'Le marchand',[97,334,247]),
+  ppeint:po(12,4,[292]), peintures:sa(13,4,'Les peintures',['r292',239,149,40,181,355,265]),
+  fontaine:sa(14,4,'La fontaine',[88,216]), b384:pt(15,4,[384]),
+  pcasques:po(16,4,[307]), casques:sa(17,4,'Les casques',[134,202,325]),
+  b262:pt(15,3,[262]), cavernes:sa(16,3,'Le campement',[199]),
+  riviere2:{x:14,y:3,nom:'Rivière',sc:[251,344,56,153],dit:[-40,5],suite:[0,-1]},
+  /* aile de droite : le Cyclope */
+  b323:pt(9,6,[323]), pcyclope:po(9,7,[255]), cyclope:sa(9,8,'Le Cyclope',[193,338,75]),
+  pbarbare:po(10,6,[8]), barbare:sa(11,6,'Le Barbare',['r8',273]),
+  ptableaux:po(12,6,[189]), tableaux:sa(13,6,'La galerie',['r189',25,340,388,31,241,45]),
+  niche:pt(14,6,[90],'Niche'), pos:po(15,6,[253]), poire:sa(16,6,'Pièce en poire',['r253',328,125,'125b']),
+  sable:pt(17,6,[73]), riviere3:{x:18,y:6,nom:'Rive sud',sc:[218],suite:[1,0]}
+});
+A.carte.liens.push(
+  ['herse','b210'],['b210','seuilogre'],['seuilogre','ogre'],['b210','b225'],['b225','boyau'],['b225','abri'],
+  ['abri','fosse2'],['abri','b345'],['fosse2','prats'],['prats','rats'],['rats','b124'],['b124','seuilgeant'],['seuilgeant','geant'],
+  ['b124','fleche1'],['fleche1','riviere1'],['b345','pjoueur'],['pjoueur','joueur'],['b345','pdalles'],['pdalles','dalles'],
+  ['dalles','b162'],['b162','pcle'],['pcle','cle'],['b162','fleche2'],['fleche2','riviere1'],
+  ['herse','banc'],['banc','b367'],['b367','b235'],['b235','seuilbottes'],['seuilbottes','bottes'],['b235','pchant'],
+  ['pchant','marchand'],['pchant','ppeint'],['ppeint','peintures'],['peintures','fontaine'],['fontaine','b384'],
+  ['b384','pcasques'],['pcasques','casques'],['b384','b262'],['b262','cavernes'],['b262','riviere2'],
+  ['b367','b323'],['b323','pcyclope'],['pcyclope','cyclope'],['b323','pbarbare'],['pbarbare','barbare'],['barbare','ptableaux'],
+  ['ptableaux','tableaux'],['tableaux','niche'],['niche','pos'],['pos','poire'],['poire','sable'],['sable','riviere3']
+);
+})(AVENTURE);
 
 </script>
 <script>
@@ -964,6 +1246,7 @@ function charger(){
       if(x.etape===undefined){const i=['hab','end','cha'].findIndex(k=>x.s[k].d===null);x.etape=i<0?3:i;x.lance=null;}
       /* partie commencée avant la carte : on reprend les derniers lieux traversés */
       if(!x.carte){x.carte=carteVierge();for(const s of (x.trace||[]).concat(x.sc))noter(x.carte,s);}
+      if(x.fin==='zone'&&!A.scenes[x.sc].fin)x.fin=null; /* la suite du livre est arrivée */
       E=x;
     }
   }catch(e){sauvegardeOk=false;}
@@ -982,6 +1265,22 @@ function tester(){
   return {ok,detail:'jet secret de Chance : '+j+' contre '+c};
 }
 const aBouclier=()=>!!A.bouclier&&E.equip.includes(A.bouclier);
+const possede=o=>E.equip.includes(o);
+const ARMES=()=>A.armes.concat(A.autresArmes);
+/* retire un objet ; une arme enchantée emporte son bonus */
+function retirer(o){
+  const i=E.equip.indexOf(o);if(i<0)return;
+  E.equip.splice(i,1);
+  const b=A.habileteObjets&&A.habileteObjets[o];
+  if(b){E.s.hab.d-=b;E.s.hab.a=Math.max(0,E.s.hab.a-b);}
+}
+/* tout ce que l’on a le droit de laisser ou de lancer */
+function abandonnables(){
+  return E.equip.filter(o=>!A.nonAbandonnable.includes(o)&&(!A.armes.includes(o)||ARMES().some(x=>x!==o&&possede(x))))
+    .map(o=>({nom:o,image:imageObjet(o),retirer:()=>retirer(o)}))
+    .concat(E.cles.map(k=>({nom:'Clé « '+SYMBOLES[k][0]+' »',image:vignette('cle_'+k),retirer:()=>{E.cles.splice(E.cles.indexOf(k),1);}})))
+    .concat(E.potions.map(k=>({nom:nomPotion(k),image:imagePotion(k),retirer:()=>{E.potions.splice(E.potions.indexOf(k),1);}})));
+}
 const mort=()=>{E.fin='mort';E.combat=null;E.blessure=null;E.jet=null;};
 
 function modifier(k,n){
@@ -993,9 +1292,19 @@ function modifier(k,n){
 }
 function appliquer(fx){
   const l=[];
+  if(fx.retirer&&possede(fx.retirer)){retirer(fx.retirer);l.push({t:'Vous n’avez plus : '+fx.retirer});}
+  /* nouvelle épée : elle prend la place de l’ancienne et peut dépasser l’Habileté de départ */
+  if(fx.epee&&!possede(fx.epee)){
+    for(const o of A.armes)retirer(o);
+    const b=(A.habileteObjets&&A.habileteObjets[fx.epee])||0;
+    E.equip.unshift(fx.epee);E.s.hab.d+=b;E.s.hab.a+=b;
+    l.push({t:'Votre nouvelle épée : +'+b+' Habileté'});
+  }
+  for(const k of fx.restaurer||[])if(E.s[k].a<E.s[k].d){E.s[k].a=E.s[k].d;l.push({t:NOMS[k]+' : retour au maximum'});}
   for(const k of ['hab','end','cha'])if(fx[k])l.push(modifier(k,fx[k]));
+  if(fx.repas){E.repas=Math.max(0,E.repas+fx.repas);l.push({t:'Repas restants : '+E.repas});}
   if(fx.or){E.or+=fx.or;l.push({t:'+'+fx.or+(fx.or>1?' pièces d’or':' pièce d’or')});}
-  const ajouts=(fx.objets||[]).concat(fx.objet?[fx.objet]:[]);
+  const ajouts=(fx.objets||[]).concat(fx.objet?[fx.objet]:[]).filter(o=>!possede(o));
   if(ajouts.length){E.equip.push(...ajouts);l.push({t:'Ajouté au sac : '+ajouts.join(', ')});}
   if(fx.cle){if(!E.cles.includes(fx.cle))E.cles.push(fx.cle);l.push({t:'Clé au symbole « '+SYMBOLES[fx.cle][0]+' » ajoutée'});}
   if(fx.memo){E.memo[fx.memo]=true;}
@@ -1013,7 +1322,7 @@ function aller(id,messages){
   noter(E.carte,id);
   E.sc=id;E.arrivee=arrivee;E.effets=[];E.jet=null;E.combat=null;E.blessure=null;
   if(s.effets)E.effets=appliquer(s.effets);
-  if(s.combat)E.combat={i:0,ennemis:s.combat.ennemis.map(x=>({nom:x.nom,h:x.h,e:x.e})),tour:null,note:'',fini:false};
+  if(s.combat)E.combat={i:0,n:0,ennemis:s.combat.ennemis.map(x=>({nom:x.nom,h:x.h,e:x.e})),tour:null,note:'',fini:false};
   if(E.s.end.d!==null&&E.s.end.a<=0)mort();
   else if(s.fin)E.fin=s.fin;
   sauver();rendre();
@@ -1079,11 +1388,11 @@ const imagePotion=k=>vignette('potion-'+(k==='fortune'?'bonne-fortune':k));
 /* ---------- panneaux ---------- */
 function panneauFin(){
   const m=E.fin==='mort';
-  return [h('div',{class:'bloc'},h('h2',{id:'fin'},m?'Vous êtes mort':'Zone 1 terminée'),
+  return [h('div',{class:'bloc'},h('h2',{id:'fin'},m?'Vous êtes mort':A.finZone.titre),
       m?h('span',null,'La partie est finie.'):[
         h('span',null,'Habileté '+E.s.hab.a+' · Endurance '+E.s.end.a+' · Chance '+E.s.cha.a),
         h('span',null,'Or : '+E.or+' · Repas : '+E.repas),
-        h('span',{class:'petit'},'La suite viendra avec les illustrations de la zone 2.')]),
+        h('span',{class:'petit'},A.finZone.suite)]),
     bouton('Nouvelle partie',recommencer,{id:'nouvelle',class:'plein'})];
 }
 /* Départ : une caractéristique à la fois, aux dés, puis les potions. */
@@ -1192,9 +1501,12 @@ function abattre(){
   c.note=f.nom+' : abattu.';
   if(c.i<c.ennemis.length-1)c.i++;else c.fini=true;
 }
+/* bonus à la force d’attaque : celui du lieu et celui des objets portés */
+const bonusCombat=sc=>(sc.combat.bonus||0)+Object.entries(A.bonusAttaque||{}).reduce((t,[o,n])=>t+(possede(o)?n:0),0);
 function assaut(){
   lancer(()=>{
-    const c=E.combat,f=c.ennemis[c.i],bonus=A.scenes[E.sc].combat.bonus||0;
+    const c=E.combat,f=c.ennemis[c.i],bonus=bonusCombat(A.scenes[E.sc]);
+    c.n=(c.n||0)+1;
     const jv=des(2),jc=des(2),fv=somme(jv)+E.s.hab.a+bonus,fc=somme(jc)+f.h;
     c.note='';
     let t={nom:f.nom,jv,jc,fv,fc,chance:false,bouclier:false,notes:[],cible:null};
@@ -1235,7 +1547,7 @@ function panneauCombat(sc){
   const tete=h('div',{class:'bloc'},
     h('div',{class:'entre'},h('h2',{id:'ennemi'},c.fini?'Victoire':f.nom),c.ennemis.length>1&&!c.fini?h('span',{class:'restent'},(c.i+1)+' / '+c.ennemis.length):null),
     c.fini?null:h('div',{class:'entre'},h('span',null,'Hab. '+f.h),h('span',{class:'fort',id:'end-ennemi'},'End. '+Math.max(0,f.e))),
-    c.fini||!sc.combat.bonus?null:h('span',{class:'petit'},'Votre bonus au combat : +'+sc.combat.bonus));
+    c.fini||!bonusCombat(sc)?null:h('span',{class:'petit'},'Votre '+(bonusCombat(sc)>0?'bonus':'malus')+' au combat : '+(bonusCombat(sc)>0?'+':'−')+Math.abs(bonusCombat(sc))));
   const resultat=t?h('div',{class:'bloc',id:'assaut'},
     h('div',{class:'assaut'},
       h('span',null,'Vous'),faces(t.jv),h('b',null,anim?'…':t.fv),
@@ -1251,7 +1563,7 @@ function panneauCombat(sc){
     if(tombe)actions.push(bouton('Succomber',()=>{mort();cause(f.nom);commit();},{id:'succomber',class:'second'}));
     else{
       actions.push(bouton('Lancer les dés',assaut,{id:'assaut-lancer',class:t&&t.bouclier?null:'plein'}));
-      if(sc.combat.fuite)actions.push(bouton('Fuir (blessure)',()=>fuir(sc.combat.fuite),{id:'fuir',class:'second'}));
+      if(sc.combat.fuite&&(c.n||0)>=(sc.combat.fuiteApres||0))actions.push(bouton('Fuir (blessure)',()=>fuir(sc.combat.fuite),{id:'fuir',class:'second'}));
     }
   }
   return [tete,resultat,h('div',{class:'ordres'},actions.flat(3))];
@@ -1297,18 +1609,25 @@ function panneauChoix(sc){
       if(!E.fait[cle('repas')])l.push(bouton('Prendre un repas (+4 Endurance)',()=>{
         E.fait[cle('repas')]=true;E.repas--;E.effets=E.effets.concat([modifier('end',4),{t:'Repas restants : '+E.repas}]);commit();
       },{id:'repas',disabled:E.repas<1}));
+    }else if(a.genre==='achat'){
+      if(!E.fait[cle(a.id)])l.push(bouton(a.t+' ('+a.prix+' pièces d’or)',()=>{
+        E.fait[cle(a.id)]=true;E.or-=a.prix;E.effets=E.effets.concat([{t:'−'+a.prix+' pièces d’or'}],appliquer(a.effets));commit();
+      },{id:'achat',disabled:E.or<a.prix}));
     }else if(a.genre==='echange'){
       if(!E.fait[cle(a.id)])l.push(bouton(a.t,()=>ouvrirEchange(a),{id:'echange'}));
     }
   }
-  (sc.choix||[]).forEach((c,i)=>{
+  (sc.choix||[]).filter(c=>(!c.si||possede(c.si))&&!(c.sans&&possede(c.sans))).forEach((c,i)=>{
     l.push(bouton(c.t,()=>{
+      if(c.jeter){ouvrirLancer(c.jeter);return;}
+      if(c.retirer)retirer(c.retirer);
       if(c.chance){
         const r=tester(),[vers,msg]=r.ok?c.chance.ok:c.chance.nok;
         aller(vers,[{t:msg,mal:!r.ok}].concat(test?[{t:r.detail,test:true}]:[]));
       }else if(c.fuite)fuir(c.fuite);
       else aller(c.s,c.msg?[{t:c.msg}]:[]);
-    },{id:'choix-'+i,'data-vers':c.s||c.fuite||'chance',class:i===0&&sc.choix.length===1?'plein':null}));
+    },{id:'choix-'+i,'data-vers':c.s||c.fuite||c.jeter||'chance',class:i===0&&sc.choix.length===1?'plein':null,
+      disabled:E.or<(c.or||0)||E.repas<(c.repas||0)}));
   });
   return l;
 }
@@ -1329,16 +1648,65 @@ function echanger(a,perdu){
 function ouvrirEchange(a){
   /* un objet qui en remplace un autre : échange direct, sans choix */
   const i=a.remplace?E.equip.indexOf(a.remplace):-1;
-  if(i>=0){E.equip.splice(i,1);echanger(a,a.remplace);commit();return;}
-  const armeLibre=A.autresArmes.some(x=>E.equip.includes(x));
-  const objets=E.equip.filter(o=>!A.nonAbandonnable.includes(o)&&(o!==A.arme||armeLibre)).map(o=>({nom:o,image:imageObjet(o),retirer:()=>{E.equip.splice(E.equip.indexOf(o),1);}}))
-    .concat(E.cles.map(k=>({nom:'Clé « '+SYMBOLES[k][0]+' »',image:vignette('cle_'+k),retirer:()=>{E.cles.splice(E.cles.indexOf(k),1);}})))
-    .concat(E.potions.map(k=>({nom:'Potion de '+POTIONS[k].nom,image:imagePotion(k),retirer:()=>{E.potions.splice(E.potions.indexOf(k),1);}})));
+  if(i>=0){retirer(a.remplace);echanger(a,a.remplace);commit();return;}
+  const objets=abandonnables();
   ouvrir(h('h2',null,'Quel objet abandonnez-vous ?'),
     h('div',{class:'choix-objets'},objets.map((o,i)=>bouton([o.image,h('span',null,o.nom)],()=>{
       o.retirer();echanger(a,o.nom);fermer();commit();
     },{class:'abandon','data-i':i}))),
     bouton('Ne rien changer',fermer,{id:'annuler',class:'second'}));
+}
+/* lancer quelque chose au loin : un objet, ou une pièce d’or si l’on n’a rien d’autre */
+function ouvrirLancer(vers){
+  const objets=abandonnables();
+  if(!objets.length&&E.or>0)objets.push({nom:'Une pièce d’or',image:vignette('pieces-or'),retirer:()=>{E.or--;}});
+  ouvrir(h('h2',null,'Que lancez-vous ?'),
+    h('div',{class:'choix-objets'},objets.map((o,i)=>bouton([o.image,h('span',null,o.nom)],()=>{
+      o.retirer();fermer();aller(vers,[{t:'Vous lancez : '+o.nom+'. Pendant que l’Ogre va voir, vous filez.'}]);
+    },{class:'abandon','data-i':i}))),
+    bouton('Ne rien lancer',fermer,{id:'annuler',class:'second'}));
+}
+/* ---------- partie de dés contre un adversaire ---------- */
+function panneauJeu(sc){
+  const J=sc.jeu,r=E.jet,max=Math.min(J.max,E.or);
+  const mise=Math.max(1,Math.min(max,E.mise||1));
+  const changer=n=>()=>{E.mise=Math.max(1,Math.min(max,mise+n));commit();};
+  const jouer=()=>lancer(()=>{
+    const moi=des(2),lui=des(2),a=somme(moi),b=somme(lui),res={moi,lui,a,b,mise,msg:[]};
+    if(a>b){
+      E.or+=mise;res.msg.push({t:'Gagné : +'+mise+' or'});
+      if(!E.fait[E.sc+':bonus']){E.fait[E.sc+':bonus']=true;res.msg.push(...appliquer(J.prime));}
+    }else if(b>a){E.or-=mise;res.msg.push({t:'Perdu : −'+mise+' or',mal:true});}
+    else res.msg.push({t:'Égalité : personne ne paie.'});
+    E.jet=res;
+    return {v:moi.concat(lui),c:[0,0,1,1],bilan:[['Vous : '+a],['Lui : '+b,'adverse']]};
+  });
+  return [h('div',{class:'bloc',id:'jeu-des'},
+      h('div',{class:'entre'},h('span',null,'Votre or'),h('b',{id:'jeu-or',class:'fort'},anim?'…':E.or)),
+      max?h('div',{class:'entre mise'},h('span',null,'Mise'),
+        bouton('−',changer(-1),{id:'mise-moins','aria-label':'Miser moins',disabled:mise<=1}),h('b',{id:'mise',class:'fort'},mise),
+        bouton('+',changer(1),{id:'mise-plus','aria-label':'Miser plus',disabled:mise>=max})):h('span',null,'Vous n’avez plus rien à miser.')),
+    r?h('div',{class:'bloc',id:'resultat'},h('div',{class:'assaut'},h('span',null,'Vous'),faces(r.moi),h('b',null,anim?'…':r.a),h('span',null,'Lui'),faces(r.lui),h('b',null,anim?'…':r.b)),
+      anim?null:r.msg.map(x=>h('span',{class:x.mal?'mal fort':null},x.t))):null,
+    h('div',{class:'ordres'},max?bouton('Lancer les dés',jouer,{id:'jouer',class:'plein'}):null,
+      bouton('Quitter la table',()=>aller(J.sortie),{id:'quitter',class:max?'second':'plein'}))];
+}
+const nomPotion=k=>'Potion '+(k==='adresse'?'d’':'de ')+POTIONS[k].nom;
+/* avant de boire : on annonce l’effet exact et l’on demande confirmation */
+function ouvrirPotion(k){
+  const score=POTIONS[k].score,s=E.s[score],n=NOMS[score],plus=k==='fortune'?1:0,max=s.d+plus,avant=Math.max(0,s.a);
+  const perdue=max===avant;
+  ouvrir(h('div',{class:'confirmer'},
+    h('h2',null,'Boire la '+nomPotion(k)+' ?'),
+    h('div',{class:'effet'},imagePotion(k),h('div',null,
+      h('p',{id:'potion-effet'},plus?'Votre '+n+' de départ augmente de 1, puis votre '+n+' remonte à ce nouveau maximum.':'Votre '+n+' remonte à son score de départ.'),
+      h('p',{id:'potion-calcul',class:'fort'},n+' : '+avant+' → '+max),
+      plus?h('p',{id:'potion-maximum'},'Maximum : '+s.d+' → '+max):null,
+      perdue?h('p',{id:'potion-perdue',class:'mal fort'},'Déjà au maximum : la potion serait perdue sans effet.'):null,
+      h('p',{class:'petit'},'Elle ne sert qu’une fois.'))),
+    h('div',{class:'rangee'},
+      bouton('Boire la potion',()=>boire(k),{id:'boire-ok',class:'plein'}),
+      bouton('Annuler',ouvrirFiche,{id:'boire-annuler',class:'second'}))));
 }
 function boire(k){
   const s=E.s[POTIONS[k].score];
@@ -1364,7 +1732,7 @@ function ouvrirFiche(){
   ouvrir(bas,h('div',{class:'colonnes fiche'},
     h('div',{class:'pile'},
       h('div',{class:'bloc'},h('h2',null,'Potions'),
-        E.potions.length?E.potions.map(k=>bouton([imagePotion(k),h('span',null,'Boire : '+POTIONS[k].nom+' ('+NOMS[POTIONS[k].score]+')')],()=>boire(k),{id:'boire-'+k,class:'boire',disabled:bloquee})):h('span',{class:'petit'},'Plus de potion.')),
+        E.potions.length?E.potions.map(k=>bouton([imagePotion(k),h('span',null,'Boire : '+POTIONS[k].nom+' ('+NOMS[POTIONS[k].score]+')')],()=>ouvrirPotion(k),{id:'boire-'+k,class:'boire',disabled:bloquee})):h('span',{class:'petit'},'Plus de potion.')),
       h('div',{class:'bloc'},h('h2',null,'Aventurier'),h('ul',null,['hab','end','cha'].map(k=>h('li',{class:'entre'},h('span',null,NOMS[k]),h('span',null,h('b',{id:'fiche-'+k},Math.max(0,E.s[k].a)),h('span',{class:'petit'},' / '+E.s[k].d)))))),
       h('div',{class:'bloc'},h('div',{class:'compte'},vignette('provisions'),h('span',null,'Repas'),h('b',{id:'fiche-repas'},E.repas)),h('div',{class:'compte'},vignette('pieces-or'),h('span',null,'Pièces d’or'),h('b',{id:'fiche-or'},E.or)),
         h('span',{class:'petit'},'On ne mange que lorsqu’un lieu le propose.')),
@@ -1426,7 +1794,7 @@ function dessinerCarte(){
       g.append(trait(dedans,'forme',id+'i',.8));
       const m=l.nom.split(' '),moitie=l.nom.length>10&&m.length>1?Math.ceil(m.length/2):m.length;
       const lignes=[m.slice(0,moitie).join(' '),m.slice(moitie).join(' ')].filter(Boolean);
-      lignes.forEach((t,i)=>g.append(s('text',{x,y:y+5.5+(i-(lignes.length-1)/2)*17,class:t.length>8?'nom long':'nom'},t)));
+      lignes.forEach((t,i)=>g.append(s('text',{x,y:y+5.5+(i-(lignes.length-1)/2)*17,class:t.length>=8?'nom long':'nom'},t)));
       if(ici)repere(x+36,y-27,g);
       cadrer(x,y,52,42);
     }else{
@@ -1449,11 +1817,24 @@ function dessinerCarte(){
   svg.append(ombres,encre,creux,reperes,noms);return svg;
 }
 function ouvrirCarte(){
-  const vide=!E.carte.vus.length;
+  const vide=!E.carte.vus.length,plan=vide?null:dessinerCarte(),defile=h('div',{id:'defile'},plan);
   ouvrir(h('div',{class:'carte-tete'},h('h2',null,'Carte'),
       vide?null:h('span',{class:'legende'},h('i'),'Vous êtes ici'),
       bouton('Reprendre',fermer,{id:'reprendre',class:'plein'})),
-    vide?h('span',null,'Rien à dessiner : l’aventure n’a pas encore commencé.'):dessinerCarte());
+    vide?h('span',null,'Rien à dessiner : l’aventure n’a pas encore commencé.'):defile);
+  if(!vide)cadrerCarte(defile,plan);
+}
+/* La carte tient dans la fenêtre tant que l’écriture reste lisible ; au-delà, on la parcourt du doigt. */
+function cadrerCarte(defile,plan){
+  const v=plan.getAttribute('viewBox').split(' ').map(Number),l=defile.clientWidth,ht=defile.clientHeight;
+  const mini=Math.max(.7,Math.min(1,innerHeight/540)),k=Math.max(mini,Math.min(1.4,l/v[2],ht/v[3]));
+  plan.style.width=Math.floor(v[2]*k)+'px';plan.style.height=Math.floor(v[3]*k)+'px';
+  const ajuster=()=>{for(const t of plan.querySelectorAll('.lieu .nom:not(.dehors)'))if(t.getComputedTextLength()>70){t.setAttribute('textLength',70);t.setAttribute('lengthAdjust','spacingAndGlyphs');}};
+  ajuster();if(document.fonts)document.fonts.ready.then(ajuster);
+  const ici=plan.querySelector('.ici');
+  if(ici){const a=ici.getBoundingClientRect(),b=defile.getBoundingClientRect();
+    defile.scrollLeft+=a.left+a.width/2-(b.left+l/2);defile.scrollTop+=a.top+a.height/2-(b.top+ht/2);}
+  if(defile.scrollWidth>l+1||defile.scrollHeight>ht+1)$('fenetre').querySelector('.legende').append(' · glissez pour explorer');
 }
 function ouvrirNumeros(){
   const ids=Object.keys(A.scenes).filter(k=>!A.scenes[k].passe&&/^\d+$/.test(k));
@@ -1529,6 +1910,7 @@ function rendre(){
   else if(E.blessure)contenu=panneauBlessure();
   else if(E.combat)contenu=panneauCombat(sc);
   else if(sc.des)contenu=panneauDes(sc);
+  else if(sc.jeu)contenu=panneauJeu(sc);
   else contenu=panneauChoix(sc);
   if(sc.recit){ind.hidden=true;contenu=[h('div',{class:'bloc recit',id:'recit'},h('h1',null,sc.titre),(sc.indice||[]).map(t=>h('p',null,t))),contenu];}
   $('actions').classList.toggle('combat',!!E.combat&&!E.fin);
@@ -1539,7 +1921,7 @@ function rendre(){
 
   /* précharge les images des lieux voisins */
   for(const c of sc.choix||[]){
-    for(const v of [c.s,c.fuite,c.chance&&c.chance.ok[0],c.chance&&c.chance.nok[0]]){
+    for(const v of [c.s,c.fuite,c.jeter,c.chance&&c.chance.ok[0],c.chance&&c.chance.nok[0]]){
       let x=v&&A.scenes[v];if(x&&x.passe)x=A.scenes[x.passe];
       if(x&&x.img){new Image().src='img/'+x.img+'.jpg';}
     }
