@@ -88,10 +88,10 @@ h2{font-size:18px}
 #panneau.attente{opacity:.55;pointer-events:none}
 .vignette{display:block;object-fit:contain;flex:none}
 #fenetre:has(.fiche){width:min(780px,100%)}
-.colonnes.fiche{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
-ul.objets{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
-ul.objets li{flex-direction:column;justify-content:flex-start;gap:2px;padding:4px;border:1px solid #2c343b;border-radius:8px;background:radial-gradient(circle at 50% 38%,#39424b,#1a2026 72%);text-align:center;font-size:12.5px;line-height:1.15}
-ul.objets .vignette{width:100%;max-width:104px;aspect-ratio:1}
+.colonnes.fiche{grid-template-columns:minmax(0,4fr) minmax(0,9fr)}
+ul.objets{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px}
+ul.objets li{flex-direction:column;justify-content:flex-start;gap:1px;padding:2px;border:1px solid #2c343b;border-radius:8px;background:radial-gradient(circle at 50% 38%,#39424b,#1a2026 72%);text-align:center;font-size:11.5px;line-height:1.08;min-width:0;overflow-wrap:anywhere}
+ul.objets .vignette{width:100%;height:clamp(40px,12.5vh,84px)}
 ul.objets li span{display:flex;align-items:center;justify-content:center;gap:3px}
 button.boire{display:flex;align-items:center;gap:8px;text-align:left;padding:2px 8px}
 button.boire .vignette{width:46px;height:46px}
@@ -821,7 +821,7 @@ const scenes = {
 };
 
 return {
-  id:'mdf-zone1', version:'Version 6 · 30/11 22:37', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 7 · 30/11 23:29', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1258,17 +1258,18 @@ function ouvrirFiche(){
   const version=h('span',{class:'petit'},A.version);
   if(!pret){ouvrir(h('h2',null,'Menu'),bas,version);return;}
   const bloquee=!!E.fin||E.s.end.a<=0;
+  /* tout ce que l’on porte tient dans une seule grille, visible d’un coup d’œil */
+  const porte=E.equip.map(o=>h('li',null,imageObjet(o),h('span',null,o)))
+    .concat(E.cles.map(k=>h('li',{class:'cle'},vignette('cle_'+k),h('span',null,symbole(k),'Clé '+SYMBOLES[k][0]))));
   ouvrir(bas,h('div',{class:'colonnes fiche'},
     h('div',{class:'pile'},
-      h('div',{class:'bloc'},h('h2',null,'Aventurier'),h('ul',null,['hab','end','cha'].map(k=>h('li',{class:'entre'},h('span',null,NOMS[k]),h('span',null,h('b',{id:'fiche-'+k},Math.max(0,E.s[k].a)),h('span',{class:'petit'},' / '+E.s[k].d)))))),
       h('div',{class:'bloc'},h('h2',null,'Potions'),
         E.potions.length?E.potions.map(k=>bouton([imagePotion(k),h('span',null,'Boire : '+POTIONS[k].nom+' ('+NOMS[POTIONS[k].score]+')')],()=>boire(k),{id:'boire-'+k,class:'boire',disabled:bloquee})):h('span',{class:'petit'},'Plus de potion.')),
+      h('div',{class:'bloc'},h('h2',null,'Aventurier'),h('ul',null,['hab','end','cha'].map(k=>h('li',{class:'entre'},h('span',null,NOMS[k]),h('span',null,h('b',{id:'fiche-'+k},Math.max(0,E.s[k].a)),h('span',{class:'petit'},' / '+E.s[k].d)))))),
       h('div',{class:'bloc'},h('div',{class:'compte'},vignette('provisions'),h('span',null,'Repas'),h('b',{id:'fiche-repas'},E.repas)),h('div',{class:'compte'},vignette('pieces-or'),h('span',null,'Pièces d’or'),h('b',{id:'fiche-or'},E.or)),
-        h('span',{class:'petit'},'On ne mange que lorsqu’un lieu le propose.'))),
-    h('div',{class:'pile'},
-      h('div',{class:'bloc'},h('h2',null,'Équipement'),h('ul',{id:'fiche-equip',class:'objets'},E.equip.map(o=>h('li',null,imageObjet(o),h('span',null,o))))),
-      h('div',{class:'bloc'},h('h2',null,'Clés'),E.cles.length?h('ul',{id:'fiche-cles',class:'objets'},E.cles.map(k=>h('li',null,vignette('cle_'+k),h('span',null,symbole(k),SYMBOLES[k][0])))):h('span',{class:'petit'},'Aucune.')),
-      Object.keys(E.memo).length?h('div',{class:'bloc'},h('h2',null,'Mémoire'),h('ul',null,Object.keys(E.memo).map(k=>h('li',null,A.memos[k])))):null)),
+        h('span',{class:'petit'},'On ne mange que lorsqu’un lieu le propose.')),
+      Object.keys(E.memo).length?h('div',{class:'bloc'},h('h2',null,'Mémoire'),h('ul',null,Object.keys(E.memo).map(k=>h('li',null,A.memos[k])))):null),
+    h('div',{class:'bloc'},h('h2',null,'Inventaire ('+porte.length+')'),h('ul',{id:'fiche-equip',class:'objets'},porte))),
     sauvegardeOk?null:h('span',{class:'mal'},'Sauvegarde impossible sur cet appareil : la partie sera perdue à la fermeture.'),version);
 }
 function ouvrirNumeros(){
