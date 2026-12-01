@@ -198,6 +198,8 @@ li:last-child{border-bottom:0}
   body.portrait #panneau{top:calc(66.7cqw);width:100%}
   body.portrait #indice{font-size:15px}
 }
+/* écran de jeu bas, marges de l’iPhone déduites : boutons resserrés pour qu’aucun ne soit coupé */
+@container (max-height:380px){#haut{margin-bottom:4px}#scores{min-height:40px}#actions button{min-height:40px;padding:3px 8px;font-size:15px}#actions,#actions .ordres{gap:5px}#panneau{padding:4px}#actions .bloc{padding:4px 8px;gap:2px}#indice{margin-bottom:4px}}
 @media (max-height:380px){#haut{margin-bottom:4px}#scores{min-height:40px}button{min-height:40px;padding:3px 8px;font-size:15px}#actions,.ordres{gap:5px}#panneau{padding:4px}.bloc{padding:4px 8px;gap:2px}.potions button{min-height:52px}.total{font-size:34px}#at-pied{min-height:42px}.carte-depart{gap:4px;padding:4px 8px 6px}.d{width:22px;height:22px}.d i{width:4px;height:4px}}
 @media (max-height:340px){#actions.combat,#actions.combat .ordres{gap:3px}#actions.combat button{min-height:34px;font-size:14px}#actions.combat .bloc{font-size:14px;line-height:1.15}#actions.combat h2{font-size:15px}#scores{min-height:34px}#scores b{font-size:16px}#carte{min-height:34px}#scores:has(b) span{line-height:.95}#scores small{font-size:10px}}
 @media (max-width:620px){.colonnes{grid-template-columns:1fr}}
@@ -869,7 +871,7 @@ const scenes = {
 const carte={
   lieux:{
     entree:{x:0,y:0,nom:'Entrée',sc:['montagne']},
-    bif1:{x:1,y:0,nom:'Bifurcation',dit:[50,30],sc:[1]},
+    bif1:{x:1,y:0,nom:'Bifurcation',dit:[58,30],sc:[1]},
     porte1:{x:1,y:1,genre:'porte',sc:[278,156]},
     fosse:{x:1,y:2,genre:'salle',nom:'Fosse',sc:[343]},
     guerite:{x:1,y:-1,nom:'Guérite',dit:[-42,5],sc:[71,248]},
@@ -882,16 +884,16 @@ const carte={
     croisement:{x:5,y:-1,nom:'Croisement',dit:[56,5],sc:[42]},
     porte5:{x:5,y:-2,genre:'porte',sc:[257]},
     chef:{x:6,y:-2,genre:'salle',nom:'Salle du Chef',sc:[168,65,372,21,339,201]},
-    bif2:{x:5,y:0,nom:'Bifurcation',dit:[-56,5],sc:[113]},
-    porte6:{x:5,y:1,genre:'porte',sc:[78]},
-    refectoire:{x:5,y:2,genre:'salle',nom:'Réfectoire',sc:[159,365,183,266]},
+    bif2:{x:5,y:0,nom:'Bifurcation',sc:[113]},
+    porte6:{x:4,y:0,genre:'porte',sc:[78]},
+    refectoire:{x:3,y:0,genre:'salle',nom:'Réfectoire',sc:[159,365,183,266]},
     porte7:{x:6,y:0,genre:'porte',sc:[285,213]},
     cachot:{x:6,y:1,genre:'salle',nom:'Cachot',sc:[36,263,353]},
     porte8:{x:7,y:0,genre:'porte',sc:[314,223,53]},
     armes:{x:7,y:1,genre:'salle',nom:'Salle d’armes',sc:[155]},
     porte9:{x:8,y:0,genre:'porte',sc:[300]},
     torture:{x:8,y:1,genre:'salle',nom:'Salle de torture',sc:[102,19,68,317]},
-    herse:{x:9,y:0,nom:'Herse',sc:[303,243,128],suite:[1,0]}
+    herse:{x:9,y:0,nom:'Herse',dit:[42,5],sc:[303,243,128],suite:[1,0]}
   },
   liens:[['entree','bif1'],['bif1','porte1'],['porte1','fosse'],['bif1','guerite'],['guerite','porte2'],['porte2','loge'],
     ['porte2','porte3'],['porte3','boite'],['porte3','porte4'],['porte4','chanteurs'],['porte4','croisement'],
@@ -901,7 +903,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 11 · 01/12 12:00', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 12 · 01/12 12:35', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -933,7 +935,7 @@ const murs = (...k) => {const m={g:['Ramper vers la gauche',355],f:['Ramper droi
 
 Object.assign(A.scenes,{
   /* la herse franchie */
-  128:{img:'p303', nom:'La herse se lève', indice:['La herse disparaît dans le plafond.','Au-delà, le passage se divise.'],
+  128:{img:'p262', nom:'La herse se lève', indice:['La herse disparaît dans le plafond.','Au-delà, le passage se divise.'],
     choix:[va(G,210),va(D,58)]},
 
   /* ---------- aile de gauche : l’Ogre ---------- */
@@ -1147,17 +1149,17 @@ const po=(x,y,sc)=>({x,y,genre:'porte',sc});
 const sa=(x,y,nom,sc)=>({x,y,genre:'salle',nom,sc});
 Object.assign(L,{
   /* aile de gauche */
-  b210:pt(9,-4,[210]), seuilogre:pt(8,-4,[357]), ogre:sa(7,-4,'Caverne de l’Ogre',[57,16,50]),
-  b225:pt(10,-4,[225]), boyau:pt(10,-5,[63,281],'Boyau',[-36,5]),
-  abri:pt(11,-4,[77],'Abri',[26,-12]), fosse2:pt(11,-6,[18,348,51,331],'Sol effondré',[0,-24]),
-  prats:po(12,-6,[287]), rats:sa(13,-6,'Salle des Rats',['r287',32,309]),
-  b124:pt(14,-6,[124]), seuilgeant:pt(15,-6,[138]), geant:sa(16,-6,'Caverne du Géant',[163,'163b',28]),
-  fleche1:pt(14,-4,[76],'Flèche',[0,30]),
-  b345:pt(11,-3,[345]), pjoueur:po(11,-2,[381]), joueur:sa(11,-1,'Le vieux joueur',[84,204,130,377,196]),
-  pdalles:po(14,-3,[311]), dalles:sa(15,-3,'Salle aux dalles',['r311',305,'305b','305c',178,108,185]),
-  b162:pt(16,-3,[162]), pcle:po(17,-3,[23]), cle:sa(18,-3,'La clé d’or',[326,35,361]),
-  fleche2:pt(16,-4,[69],'Flèche',[34,5]),
-  riviere1:{x:15,y:-4,nom:'Rivière',sc:[244,143],dit:[0,30],suite:[0,-1]},
+  b210:pt(9,-4,[210]), seuilogre:pt(10,-4,[357]), ogre:sa(11,-4,'Caverne de l’Ogre',[57,16,50]),
+  b225:pt(12,-5,[225]), boyau:pt(12,-6,[63,281],'Boyau',[-36,5]),
+  abri:pt(13,-5,[77],'Abri',[26,-12]), fosse2:pt(13,-7,[18,348,51,331],'Sol effondré',[0,-24]),
+  prats:po(14,-7,[287]), rats:sa(15,-7,'Salle des Rats',['r287',32,309]),
+  b124:pt(16,-7,[124]), seuilgeant:pt(17,-7,[138]), geant:sa(18,-7,'Caverne du Géant',[163,'163b',28]),
+  fleche1:pt(16,-5,[76],'Flèche',[0,30]),
+  b345:pt(13,-4,[345]), pjoueur:po(13,-3,[381]), joueur:sa(13,-2,'Le vieux joueur',[84,204,130,377,196]),
+  pdalles:po(16,-4,[311]), dalles:sa(17,-4,'Salle aux dalles',['r311',305,'305b','305c',178,108,185]),
+  b162:pt(18,-4,[162]), pcle:po(19,-4,[23]), cle:sa(20,-4,'La clé d’or',[326,35,361]),
+  fleche2:pt(18,-5,[69],'Flèche',[34,5]),
+  riviere1:{x:17,y:-5,nom:'Rivière',sc:[244,143],dit:[0,30],suite:[0,-1]},
   /* aile de droite : le banc */
   banc:pt(9,3,[58,15],'Banc',[-34,5]), b367:pt(9,4,[367]),
   b235:pt(10,4,[235]), seuilbottes:pt(10,3,[176]), bottes:sa(10,2,'La grotte',[270,61,394,232]),
@@ -1168,21 +1170,21 @@ Object.assign(L,{
   b262:pt(15,3,[262]), cavernes:sa(16,3,'Le campement',[199]),
   riviere2:{x:14,y:3,nom:'Rivière',sc:[251,344,56,153],dit:[-40,5],suite:[0,-1]},
   /* aile de droite : le Cyclope */
-  b323:pt(9,6,[323]), pcyclope:po(9,7,[255]), cyclope:sa(9,8,'Le Cyclope',[193,338,75]),
+  b323:pt(8,6,[323]), pcyclope:po(8,7,[255]), cyclope:sa(8,8,'Le Cyclope',[193,338,75]),
   pbarbare:po(10,6,[8]), barbare:sa(11,6,'Le Barbare',['r8',273]),
   ptableaux:po(12,6,[189]), tableaux:sa(13,6,'La galerie',['r189',25,340,388,31,241,45]),
   niche:pt(14,6,[90],'Niche'), pos:po(15,6,[253]), poire:sa(16,6,'Pièce en poire',['r253',328,125,'125b']),
   sable:pt(17,6,[73]), riviere3:{x:18,y:6,nom:'Rive sud',sc:[218],suite:[1,0]}
 });
 A.carte.liens.push(
-  ['herse','b210'],['b210','seuilogre'],['seuilogre','ogre'],['b210','b225'],['b225','boyau'],['b225','abri'],
+  ['herse','b210'],['b210','seuilogre'],['seuilogre','ogre'],['b210','b225',[[9,-5]]],['b225','boyau'],['b225','abri'],
   ['abri','fosse2'],['abri','b345'],['fosse2','prats'],['prats','rats'],['rats','b124'],['b124','seuilgeant'],['seuilgeant','geant'],
   ['b124','fleche1'],['fleche1','riviere1'],['b345','pjoueur'],['pjoueur','joueur'],['b345','pdalles'],['pdalles','dalles'],
   ['dalles','b162'],['b162','pcle'],['pcle','cle'],['b162','fleche2'],['fleche2','riviere1'],
   ['herse','banc'],['banc','b367'],['b367','b235'],['b235','seuilbottes'],['seuilbottes','bottes'],['b235','pchant'],
   ['pchant','marchand'],['pchant','ppeint'],['ppeint','peintures'],['peintures','fontaine'],['fontaine','b384'],
   ['b384','pcasques'],['pcasques','casques'],['b384','b262'],['b262','cavernes'],['b262','riviere2'],
-  ['b367','b323'],['b323','pcyclope'],['pcyclope','cyclope'],['b323','pbarbare'],['pbarbare','barbare'],['barbare','ptableaux'],
+  ['b367','b323',[[8,4]]],['b323','pcyclope'],['pcyclope','cyclope'],['b323','pbarbare'],['pbarbare','barbare'],['barbare','ptableaux'],
   ['ptableaux','tableaux'],['tableaux','niche'],['niche','pos'],['pos','poire'],['poire','sable'],['sable','riviere3']
 );
 })(AVENTURE);
@@ -1597,6 +1599,8 @@ function panneauDes(sc){
 function panneauChoix(sc){
   const l=[];
   const cle=id=>E.sc+':'+id;
+  /* on ne propose pas de manger tant qu’il reste à choisir entre plusieurs trouvailles */
+  const aChoisir=(sc.actions||[]).some(a=>a.genre==='prise'&&a.groupe&&!E.fait[cle(a.groupe)]);
   for(const a of sc.actions||[]){
     if(a.genre==='ecoute'){
       if(!E.fait[cle('ecoute')]||(a.son&&oreille!==E.sc))l.push(bouton(['👂 ',a.t],()=>{E.fait[cle('ecoute')]=a.r;oreille=E.sc;commit();},{id:'ecouter',class:'second'}));
@@ -1606,7 +1610,7 @@ function panneauChoix(sc){
       const marque=cle(a.groupe||a.id);
       if(!E.fait[marque])l.push(bouton(a.t,()=>{E.fait[marque]=true;E.effets=E.effets.concat(appliquer(a.effets));commit();},{id:'prise-'+a.id}));
     }else if(a.genre==='repas'){
-      if(!E.fait[cle('repas')])l.push(bouton('Prendre un repas (+4 Endurance)',()=>{
+      if(!aChoisir&&!E.fait[cle('repas')])l.push(bouton('Prendre un repas (+4 Endurance)',()=>{
         E.fait[cle('repas')]=true;E.repas--;E.effets=E.effets.concat([modifier('end',4),{t:'Repas restants : '+E.repas}]);commit();
       },{id:'repas',disabled:E.repas<1}));
     }else if(a.genre==='achat'){
@@ -1769,15 +1773,16 @@ function dessinerCarte(){
     creux.append(trait([[x,y],[bx,by]],'amorce',id+dx+','+dy,1.2));
     noms.append(s('text',{x:bx+dx/n*11,y:by+dy/n*11+8,class:'inconnu'},'?'));cadrer(bx+dx/n*8,by+dy/n*8,20,20);
   };
-  for(const [a,b] of C.liens){
-    const va=c.vus.includes(a),vb=c.vus.includes(b);
+  /* un lien peut faire un coude : ses points intermédiaires suivent les deux lieux */
+  for(const [a,b,coude=[]] of C.liens){
+    const va=c.vus.includes(a),vb=c.vus.includes(b),points=[pos(a),...coude.map(([x,y])=>[x*PX,y*PY]),pos(b)];
     if(c.liens.includes([a,b].sort().join('|'))){
-      const points=[pos(a),pos(b)];
+      for(const [x,y] of points.slice(1,-1))cadrer(x,y,20,20);
       encre.append(trait(points,'passage',a+b,1.1,{'data-lien':a+'|'+b}));
       creux.append(trait(points,'couloir',a+b,1.1),trait(points,'grain',a+b,1.1));
     }else{
-      if(va){const p=pos(a),q=pos(b);amorce(a,q[0]-p[0],q[1]-p[1]);}
-      if(vb){const p=pos(b),q=pos(a);amorce(b,q[0]-p[0],q[1]-p[1]);}
+      if(va){const p=points[0],q=points[1];amorce(a,q[0]-p[0],q[1]-p[1]);}
+      if(vb){const p=points[points.length-1],q=points[points.length-2];amorce(b,q[0]-p[0],q[1]-p[1]);}
     }
   }
   for(const id of c.vus){
