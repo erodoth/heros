@@ -937,7 +937,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 22 · 01/12 19:16', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 21 · 01/12 18:51', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1107,7 +1107,7 @@ Object.assign(A.scenes,{
     choix:[va('Ressortir',292)]},
   292:porte('p292','Porte massive','r292'),
   r292:{img:'p292b', nom:'Les peintures hurlantes', indice:['Votre lanterne s’éteint. Des hurlements montent, insupportables.'],
-    choix:[{t:'Prendre la Chandelle Bleue', s:239, si:C, retirer:C},{t:'Chercher un mur à tâtons', s:40, sans:C}]},
+    choix:[{t:'Prendre la Chandelle Bleue', s:239, si:C},{t:'Chercher un mur à tâtons', s:40, sans:C}]},
   239:{img:'p239', nom:'La lumière bleue', effets:{cha:1}, indice:['La chandelle s’allume seule. Les cris se taisent, les figures peintes s’agitent.'],
     choix:[va('Franchir la porte',88),va('Examiner les peintures',149)]},
   149:{img:'p040', nom:'La chandelle s’éteint', indice:['Les cris reprennent, plus aigus. Vous tombez à genoux.'], choix:murs('g','f','d')},
@@ -1447,7 +1447,7 @@ Object.assign(A.scenes,{
   310:{passe:211, msg:'Les armes ordinaires ne lui font rien.'},
   211:{img:'p041', nom:'Une autre arme ?', indice:['Seul l’argent massif pourrait le blesser.'],
     choix:[{t:'Combattre avec le ciseau d’argent',s:173,si:CISEAU},
-      {t:'Tirer la flèche d’argent (Chance)',si:['Arc',FLECHE], retirer:FLECHE, chance:{ok:[135,'Votre flèche fait mouche : il meurt sur le coup.'], nok:['173r','La flèche le manque.']}},
+      {t:'Tirer la flèche d’argent (Chance)',si:FLECHE, chance:{ok:[135,'Votre flèche fait mouche : il meurt sur le coup.'], nok:['173r','La flèche le manque.']}},
       {t:'Fuir (blessure)', fuite:360}]},
   '173r':{img:'p041', nom:'Manqué', choix:[{t:'Combattre avec le ciseau d’argent',s:173,si:CISEAU},{t:'Fuir (blessure)', fuite:360}]},
   173:{img:'p041', nom:'L’argent contre l’Être', combat:{ennemis:[etre], compteur:'etre', victoire:135, fuite:360,
