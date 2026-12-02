@@ -248,6 +248,23 @@ li:last-child{border-bottom:0}
 .b-aventurier{order:1}.b-repas{order:2}.b-inventaire{order:3}.b-potions{order:4}.b-memoire{order:5}
 #fenetre:has(.fiche){width:100%}
 }
+/* portrait : les dés du départ se lancent sous l’image, jamais par-dessus */
+@media (orientation:portrait){
+  body.portrait #atelier{align-items:flex-start;background:none;padding-top:calc(66.7vw + 8px + env(safe-area-inset-top))}
+  body.portrait .carte-depart{height:auto;max-height:100%;min-height:0}
+  body.portrait #at-piste{min-height:260px}
+}
+
+.bloc h3{margin:8px 0 4px;font:600 17px/1.2 var(--titre,inherit);color:var(--accent);font-variant:small-caps}
+
+#ennemi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.restent{white-space:nowrap;flex:none}
+#actions.serre .assaut span,#actions.serre #assaut>span,#actions.serre #assaut2>span{font-size:16px;line-height:1.15}
+#actions.serre .assaut b{font-size:21px}#actions.serre .restent{font-size:20px}#actions.serre #ennemi{font-size:16px}
+#actions.serre .bloc{padding:2px 8px;gap:0}#actions.serre button{min-height:32px;padding:2px 8px}
+#actions.serre2 .assaut span,#actions.serre2 #assaut>span,#actions.serre2 #assaut2>span{font-size:14px}
+#actions.serre2 .assaut b{font-size:17px}#actions.serre2 .petit{display:none}#actions.serre2 button{min-height:28px;font-size:14px}
+#actions.serre3 #ennemi{font-size:14px}#actions.serre3 .assaut{gap:0 6px}#actions.serre3,#actions.serre3 .ordres{gap:2px}
 
 </style>
 </head>
@@ -946,7 +963,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 27 · 02/12 09:30', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 28 · 02/12 19:35', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -2145,14 +2162,16 @@ function aller(id,messages){
   if(saut)E.carte.ici=null;
   noter(E.carte,id);
   if(s.renouvelle)delete E.fait[id+':repas'];
+  if(id===379)E.fait['coffre-frappe']=true;
   E.sc=id;E.arrivee=arrivee;E.effets=[];E.jet=null;E.combat=null;E.blessure=null;
   if(s.effets)E.effets=appliquer(s.effets);
   if(s.combat&&s.combat.remise)delete E.fait['!coups-'+s.combat.compteur];
   if(s.combat)E.combat={i:0,n:0,ennemis:s.combat.ennemis.map(x=>({nom:x.nom,h:x.h,e:x.e,max:x.e})),tour:null,tour2:null,note:'',fini:false,decision:null,coups:0,arret:null};
   E.serrures=[];
+  if(s.coffre&&!essaisRestants().length&&!E.fait['coffre-frappe'])E.effets=E.effets.concat([{t:E.cles.length<3?'Vous n’avez pas trois clés.':'Vous n’avez plus d’autres clés à essayer.',mal:true}]);
   if(E.s.end.d!==null&&E.s.end.a<=0)mort();
   else if(s.fin)E.fin=s.fin;
-  else if(s.coffre&&!essaisRestants().length){
+  else if(s.coffre&&!essaisRestants().length&&E.fait['coffre-frappe']){
     E.fin='echec';E.effets=E.effets.concat([{t:E.cles.length<3?'Vous n’avez pas trois clés.':'Vous n’avez plus d’autres clés à essayer.',mal:true}]);
   }
   sauver();rendre();
@@ -2296,7 +2315,7 @@ function atelier(sc){
           h('p',{id:'effet-'+k},p.effet));
       })),
       h('span',{class:'petit'},'Chaque potion ne sert qu’une fois.'));
-    pied.replaceChildren(bouton('Partir',()=>aller(sc.suivant),{id:'partir',class:'plein',disabled:E.potions.length!==2}));
+    pied.replaceChildren(bouton('Partir',()=>{E.etape=4;commit();},{id:'partir',class:'plein',disabled:E.potions.length!==2}));
   }
 }
 function utiliserChance(cible,second){
@@ -2437,6 +2456,14 @@ function panneauBlessure(){
     boutonsBlessure(b,'vous'),
     tombe?bouton('Succomber',()=>{mort();cause();commit();},{id:'succomber',class:'second'}):bouton('S’éloigner',()=>aller(b.vers),{id:'continuer',class:b.bouclier?null:'plein'})];
 }
+/* tout doit tenir à l’écran : on resserre le panneau de combat tant qu’il déborde */
+function ajusterCombat(){
+  const a=$('actions');if(!a)return;
+  a.classList.remove('serre','serre2','serre3');
+  if(!E.combat)return;
+  const trop=()=>{const p=a.parentElement.getBoundingClientRect();return a.getBoundingClientRect().bottom>p.bottom+1||a.parentElement.scrollHeight>a.parentElement.clientHeight+1;};
+  for(const k of ['serre','serre2','serre3']){if(!trop())break;a.classList.add(k);}
+}
 function panneauCombat(sc){
   const c=E.combat,t=c.tour,f=c.ennemis[c.i],tombe=E.s.end.a<=0;
   const tete=h('div',{class:'bloc'},
@@ -2537,6 +2564,7 @@ function essaisRestants(){
   return l;
 }
 function panneauCoffre(){
+  if(!essaisRestants().length)return panneauChoix({choix:[{t:'Frapper le coffre',chance:{ok:[379,'Vous lâchez votre épée à temps !'],nok:['379m','La foudre vous frappe.']}}]});
   const pris=E.serrures||[],pleine=pris.length===3,deja=pleine&&!!E.fait[essai(pris)];
   return [h('div',{class:'bloc'},h('span',{id:'coffre-consigne'},deja?'Déjà essayé : changez une clé.':'Choisissez trois clés ('+pris.length+' / 3).')),
     h('div',{class:'grille',id:'coffre-cles'},E.cles.map(k=>{
@@ -2724,8 +2752,8 @@ function ouvrirFiche(){
   if(!pret){ouvrir(h('h2',null,'Menu'),bas,version);return;}
   const bloquee=!!E.fin||E.s.end.a<=0;
   /* tout ce que l’on porte tient dans une seule grille, visible d’un coup d’œil */
-  const porte=E.equip.map(o=>h('li',null,imageObjet(o),h('span',null,o)))
-    .concat(E.cles.map(k=>h('li',{class:'cle'},vignette('cle_'+k),h('span',null,symbole(k),'Clé '+SYMBOLES[k][0]))));
+  const porte=E.equip.map(o=>h('li',null,imageObjet(o),h('span',null,o)));
+  const cles=E.cles.map(k=>h('li',{class:'cle'},vignette('cle_'+k),h('span',null,symbole(k),'Clé '+SYMBOLES[k][0])));
   ouvrir(bas,h('div',{class:'colonnes fiche'},
     h('div',{class:'pile'},
       h('div',{class:'bloc b-potions'},h('h2',null,'Potions'),
@@ -2734,7 +2762,8 @@ function ouvrirFiche(){
       h('div',{class:'bloc b-repas'},h('div',{class:'compte'},vignette('provisions'),h('span',null,'Repas'),h('b',{id:'fiche-repas'},E.repas)),h('div',{class:'compte'},vignette('pieces-or'),h('span',null,'Pièces d’or'),h('b',{id:'fiche-or'},E.or)),
         h('span',{class:'petit'},'On ne mange que lorsqu’un lieu le propose.')),
       Object.keys(E.memo).length?h('div',{class:'bloc b-memoire'},h('h2',null,'Mémoire'),h('ul',null,Object.keys(E.memo).map(k=>h('li',null,A.memos[k])))):null),
-    h('div',{class:'bloc b-inventaire'},h('h2',null,'Inventaire ('+porte.length+')'),h('ul',{id:'fiche-equip',class:'objets'},porte))),
+    h('div',{class:'bloc b-inventaire'},h('h2',null,'Inventaire ('+porte.length+')'),h('ul',{id:'fiche-equip',class:'objets'},porte),
+      h('h3',null,'Clés ('+cles.length+')'),cles.length?h('ul',{id:'fiche-cles',class:'objets'},cles):h('span',{class:'petit',id:'fiche-cles'},'Aucune clé.'))),
     sauvegardeOk?null:h('span',{class:'mal'},'Sauvegarde impossible sur cet appareil : la partie sera perdue à la fermeture.'),version);
 }
 /* les règles, montrées avant de préparer le départ ; **…** marque les mots en gras */
@@ -2971,7 +3000,7 @@ function rendre(){
     img.onload=()=>img.classList.add('vu');img.src='img/'+sc.img+'.jpg';
   }
   img.alt=sc.nom;
-  const pret=E.s.hab.d!==null&&E.s.end.d!==null&&E.s.cha.d!==null&&!sc.creation;
+  const pret=E.s.hab.d!==null&&E.s.end.d!==null&&E.s.cha.d!==null&&!(sc.creation&&E.etape<4);
   $('haut').replaceChildren(...[
     pret?h('div',{id:'scores'},['hab','end','cha'].map(k=>h('span',null,h('small',null,{hab:'HAB',end:'VIE',cha:'CHA'}[k]),h('b',{id:'s-'+k,class:k==='end'&&E.s.end.a<=4?'bas':null},Math.max(0,E.s[k].a)))))
         :bouton('Menu',ouvrirFiche,{id:'scores'}),
@@ -2996,7 +3025,8 @@ function rendre(){
 
   let contenu;
   if(E.fin&&!(sc.des&&E.jet))contenu=panneauFin();
-  else if(sc.creation)contenu=[];
+  else if(sc.creation&&E.etape<4)contenu=[];
+  else if(sc.creation)contenu=[bouton('Partir vers la montagne',()=>aller(sc.suivant),{id:'vers-montagne',class:'plein'})];
   else if(E.blessure)contenu=panneauBlessure();
   else if(E.combat)contenu=panneauCombat(sc);
   else if(sc.des)contenu=panneauDes(sc);
@@ -3008,7 +3038,8 @@ function rendre(){
   $('actions').classList.toggle('combat',!!E.combat&&!E.fin);
   const actif=document.activeElement&&document.activeElement.id;
   $('actions').replaceChildren(...contenu.flat(3).filter(Boolean));
-  atelier(sc.creation?sc:null);
+  atelier(sc.creation&&E.etape<4?sc:null);
+  ajusterCombat();
   if(actif&&$(actif)&&$('voile').hidden)$(actif).focus({preventScroll:true});
 
   /* précharge les images des lieux voisins */
@@ -3033,6 +3064,7 @@ if(reprise!==null)aller(reprise);else rendre();
 for(const n of Object.values(A.images).concat(Object.keys(SYMBOLES).map(k=>'cle_'+k),'pieces-or','carte','journal'))new Image().src='obj/'+n+'.webp';
 window.JEU={etat:()=>E,aller,recommencer,son:Son.etat};
 })(AVENTURE);
+addEventListener('resize',()=>{try{ajusterCombat()}catch(e){}});
 
 </script>
 </body>
