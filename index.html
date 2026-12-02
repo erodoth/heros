@@ -945,7 +945,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 24 · 01/12 23:25', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 25 · 01/12 23:41', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1007,7 +1007,7 @@ Object.assign(A.scenes,{
   57:{img:'p057', nom:'L’Ogre', indice:['Tapi dans un creux, vous voyez rentrer un Ogre armé d’une massue.'],
     choix:[va('L’attaquer',16),
       {t:'Vous glisser dehors', chance:{ok:[269,'Il ne vous a pas vu.'], nok:[16,'Un caillou roule sous votre pied : il vous a entendu !']}},
-      {t:'Faire diversion', jeter:269}]},
+      {t:'Utiliser un objet', jeter:269}]},
   16:{img:'p057', nom:'Combat contre l’Ogre', combat:{ennemis:[{nom:'Ogre',h:8,e:10}], victoire:50, fuite:269, fuiteApres:2}},
   50:{img:'p357', nom:'Le sac de l’Ogre', indice:['À son cou pend un petit sac : une clé de bronze.'],
     actions:[{genre:'prise', id:'cle', t:'Prendre la clé', effets:{cle:'lune'}}], choix:[va('Sortir',269)]},
@@ -1025,12 +1025,12 @@ Object.assign(A.scenes,{
     choix:[{t:'Bondir en arrière', chance:{ok:[261,'Vous sautez juste à temps.'], nok:[348,'Trop tard : vous tombez dans une fosse.']}}]},
   261:retour(345,'Vous revenez à la bifurcation et prenez l’autre passage.'),
   348:{img:'p348', nom:'Le Troll', effets:{end:-1}, indice:['Cheville tordue… et un Troll surgit.'],
-    choix:[{t:'Boire la Potion d’Invisibilité', s:51, si:P, retirer:P},{t:'Combattre le Troll', s:331, sans:P}]},
+    choix:[{t:'Boire la Potion d’Invisibilité', s:51, si:P, retirer:P},{t:'Combattre le Troll', s:331}]},
   51:{img:'p348', nom:'Invisible', effets:{cha:2}, indice:['Le Troll vous cherche en vain et rentre chez lui.'], choix:suite(287)},
   331:{img:'p348', nom:'Combat contre le Troll', combat:{ennemis:[{nom:'Troll',h:8,e:8}], victoire:287}},
   287:{img:'p287', nom:'Porte aux grattements', actions:[ecoute('Des grattements.','p287')], choix:[va('Ouvrir la porte','r287')]},
   r287:{img:'p287b', nom:'Les Rats géants', indice:['Trois Rats géants rongent des os entre vous et la porte d’en face.'],
-    choix:[{t:'Leur jeter le fromage', s:32, si:F, retirer:F},{t:'Affronter les Rats', s:309, sans:F}]},
+    choix:[{t:'Leur jeter le fromage', s:32, si:F, retirer:F},{t:'Affronter les Rats', s:309}]},
   32:{img:'p287b', nom:'Le fromage', effets:{cha:2}, indice:['Les Rats se disputent le fromage : la voie est libre.'], choix:suite(124)},
   309:{img:'p287b', nom:'Combat contre les Rats', indice:['Votre cri en fait reculer deux : ils viendront un par un.'],
     combat:{ennemis:[{nom:'1er Rat',h:5,e:4},{nom:'2e Rat',h:6,e:3},{nom:'3e Rat',h:5,e:5}], victoire:124}},
@@ -1115,7 +1115,7 @@ Object.assign(A.scenes,{
     choix:[va('Ressortir',292)]},
   292:porte('p292','Porte massive','r292'),
   r292:{img:'p292b', nom:'Les peintures hurlantes', indice:['Votre lanterne s’éteint. Des hurlements montent, insupportables.'],
-    choix:[{t:'Prendre la Chandelle Bleue', s:239, si:C, retirer:C},{t:'Chercher un mur à tâtons', s:40, sans:C}]},
+    choix:[{t:'Prendre la Chandelle Bleue', s:239, si:C, retirer:C},{t:'Chercher un mur à tâtons', s:40}]},
   239:{img:'p239', nom:'La lumière bleue', effets:{cha:1}, indice:['La chandelle s’allume seule. Les cris se taisent, les figures peintes s’agitent.'],
     choix:[va('Franchir la porte',88),va('Examiner les peintures',149)]},
   149:{img:'p040', nom:'La chandelle s’éteint', indice:['Les cris reprennent, plus aigus. Vous tombez à genoux.'], choix:murs('g','f','d')},
@@ -1408,7 +1408,7 @@ Object.assign(A.scenes,{
     actions:[{genre:'examen', id:'pancarte', t:'Lire la pancarte', r:'« Hangar à Bateaux. »'}],
     choix:[{t:'Ouvrir avec la clé',s:80,si:TROUSSEAU},va('Enfoncer la porte',264),va('Retourner à la rivière',129)]},
   264:{img:'p383', nom:'Chêne massif', effets:{hab:-1}, indice:['Douze centimètres de chêne : vous ne gagnez qu’un bras endolori.'],
-    choix:[{t:'Ouvrir avec la clé',s:80,si:TROUSSEAU},{t:'Retourner à la rivière',s:129,sans:TROUSSEAU}]},
+    choix:[{t:'Ouvrir avec la clé',s:80,si:TROUSSEAU},{t:'Retourner à la rivière',s:129}]},
   80:{img:'p080', nom:'Les ouvriers', indice:['Cinq Squelettes posent leur ouvrage et avancent, planches et marteaux en main.'],
     choix:[va('Sourire et ressortir',129),va('« Je viens acheter un bateau »',123),va('« Je suis votre nouveau patron »',195),va('Tirer l’épée',140)]},
   123:{img:'p080', nom:'L’acheteur', des:{n:1, label:'Lancer le dé', regle:'1 à 3 : ils vous croient. 4 ou 5 : ils hésitent. 6 : ils ne vous croient pas.',
@@ -1492,7 +1492,7 @@ Object.assign(A.scenes,{
   118:{img:'p074', nom:'Le Vampire', fin:'mort', indice:['Sa cape vous enveloppe. Vous n’auriez pas dû soutenir son regard.']},
   279:{img:'p279', nom:'Un Vampire !', indice:['Un crucifix le tient à distance ; pour le tuer, il faut un épieu.'],
     choix:[{t:'Brandir le crucifix et sortir',s:380,si:CROIX},{t:'L’affronter avec un épieu',s:17,si:PIQUETS},
-      {t:'Tirer l’épée',s:333,sans:[CROIX,PIQUETS]}]},
+      {t:'Tirer l’épée',s:333}]},
   17:{img:'p017', nom:'L’épieu', indice:['Épieu et maillet en croix, vous l’acculez… puis vous trébuchez, la pointe en avant.'],
     choix:[{t:'Tenter votre Chance', chance:{ok:[327,'L’épieu lui perce le cœur !'], nok:['17b','Il n’est qu’écorché et vous rejette vers la porte.']}}]},
   '17b':{img:'p017', nom:'Rejeté en arrière', choix:[{t:'Fuir (blessure)', fuite:380},va('Continuer à combattre',144)]},
@@ -1540,14 +1540,14 @@ Object.assign(A.scenes,{
     choix:[va('Monter l’escalier',120),va('Fouiller le dernier corps',393)]},
   393:{img:'p286', nom:'Le dernier corps', effets:{or:8,objets:['Parchemin du Labyrinthe','Bouteille']},
     indice:['De l’or, un vieux parchemin, une bouteille.'],
-    choix:[va('Lire le parchemin',212),va('Boire à la bouteille',369)]},
+    choix:[{t:'Lire le parchemin',s:212,si:'Parchemin du Labyrinthe'},{t:'Boire à la bouteille',s:369,si:'Bouteille'},va('Monter l’escalier',120)]},
   212:{img:'p286', nom:'Le parchemin', effets:{marque:'lu'},
     indice:['« Le Labyrinthe de Zagor ». Presque illisible : au nord une pièce « …GER », au sud « SM…P… …LE ».'],
-    choix:[{t:'Boire à la bouteille',s:369,sansFait:'bu'},va('Monter l’escalier',120)]},
+    choix:[{t:'Boire à la bouteille',s:369,si:'Bouteille',sansFait:'bu'},va('Monter l’escalier',120)]},
   369:{passe:109, msg:'Vous avalez une gorgée.'},
   109:{img:'p286', nom:'L’eau sainte', effets:{relever:{end:2,hab:1},cha:4,retirer:'Bouteille',marque:'bu'},
     indice:['Une eau bénite par un Grand Prêtre : la fatigue s’envole.'],
-    choix:[{t:'Lire le parchemin',s:212,sansFait:'lu'},va('Monter l’escalier',120)]},
+    choix:[{t:'Lire le parchemin',s:212,si:'Parchemin du Labyrinthe',sansFait:'lu'},va('Monter l’escalier',120)]},
   107:{img:'p120', nom:'Presque trop facile', indice:['L’escalier est là. Les corps valaient peut-être la peine…'],
     choix:[va('Revenir les fouiller',148),va('Continuer',197)]},
   120:{img:'p120', nom:'L’escalier', choix:sortir('Monter',197)},
@@ -1879,7 +1879,13 @@ const sorciere=(h,e)=>[{nom:'La Sorcière',h,e}];
 
 /* devant elle : on peut toujours en revenir à l’épée */
 const EPEE=va('Tirer votre épée',142);
-const SAC=va('Fouiller votre sac',105);
+const OBJETS=[
+  {t:'Potion d’Invisibilité',s:39,si:POTION,retirer:POTION},
+  {t:'Œil du Cyclope',s:382,si:OEIL},
+  {t:'Fromage',s:368,si:FROMAGE,retirer:FROMAGE},
+  {t:'Arc et flèche d’argent',s:194,si:[ARC,FLECHE],retirer:FLECHE},
+  {t:'Bâton en Y',s:215,si:'Bâton en Y',retirer:'Bâton en Y'},
+  {t:'Bâtons en Y',s:215,si:'Bâtons en Y',sans:'Bâton en Y',retirer:'Bâtons en Y'}];
 
 Object.assign(A.scenes,{
   /* ---------- la croisée et le long couloir ---------- */
@@ -1917,20 +1923,12 @@ Object.assign(A.scenes,{
   356:{img:'p098',nom:'La Sorcière',indice:['Elle vous salue et vous invite. Sous vos yeux, la vieille devient une femme imposante.','Elle vous attendait.'],choix:[va('Lui faire face',358)]},
   98:{img:'p098',nom:'La Sorcière',indice:['« Je vous attendais. » La vieille femme s’est métamorphosée.'],choix:[va('Lui faire face',358)]},
   358:{img:'p358',nom:'Face à la Sorcière',indice:['Elle reparaît devant une porte à deux serrures.'],
-    choix:[EPEE,SAC,{t:'Chercher autour de vous',
+    choix:[EPEE,...OBJETS,{t:'Chercher autour de vous',
       chance:{ok:[289,'La chance vous sourit : vous voyez ses cartes !'],nok:[112,'Vous ne voyez rien qui puisse vous aider.']}}]},
-  112:{img:'p358',nom:'Rien pour vous aider',choix:[EPEE,SAC]},
-  105:{img:'p358',nom:'Votre sac',grille:true,indice:['Qu’allez-vous utiliser ?'],choix:[
-    {t:'Potion d’Invisibilité',s:39,si:POTION,retirer:POTION},
-    {t:'Œil du Cyclope',s:382,si:OEIL},
-    {t:'Fromage',s:368,si:FROMAGE,retirer:FROMAGE},
-    {t:'Arc et flèche d’argent',s:194,si:[ARC,FLECHE],retirer:FLECHE},
-    {t:'Bâton en Y',s:215,si:'Bâton en Y',retirer:'Bâton en Y'},
-    {t:'Bâtons en Y',s:215,si:'Bâtons en Y',sans:'Bâton en Y',retirer:'Bâtons en Y'},
-    EPEE]},
-  368:{img:'p368',nom:'La flamme',effets:{end:-3},indice:['« Qui de nous deux est la souris ? » Une flamme vous frappe.'],choix:[EPEE,SAC]},
-  194:{img:'p194',nom:'La flèche',indice:['La flèche s’arrête net devant elle et tombe.'],choix:[EPEE,SAC]},
-  215:{img:'p358',nom:'Le bâton brisé',indice:['Le bois s’est cassé pendant le voyage.'],choix:[EPEE,SAC]},
+  112:{img:'p358',nom:'Rien pour vous aider',choix:[EPEE,...OBJETS]},
+  368:{img:'p368',nom:'La flamme',effets:{end:-3},indice:['« Qui de nous deux est la souris ? » Une flamme vous frappe.'],choix:[EPEE,...OBJETS]},
+  194:{img:'p194',nom:'La flèche',indice:['La flèche s’arrête net devant elle et tombe.'],choix:[EPEE,...OBJETS]},
+  215:{img:'p358',nom:'Le bâton brisé',indice:['Le bois s’est cassé pendant le voyage.'],choix:[EPEE,...OBJETS]},
   382:{img:'p382',nom:'L’Œil du Cyclope',indice:['La pierre darde un rayon. La Sorcière vieillit à vue d’œil…','Il ne reste que sa robe de velours et d’or.'],choix:[va('Continuer',396)]},
   142:{img:'p142',nom:'Duel à mort',indice:['Aucune fuite possible.'],combat:{ennemis:sorciere(11,18),victoire:396,elle:true}},
   /* invisible : force d’attaque +2, chaque coup porté retire 3 ; ses coups sont affaiblis par un dé */
@@ -1985,7 +1983,7 @@ Object.assign(L,{
   voute:pt(-5.8,4.8,['106c']),
   dragon:sa(-7.5,4.8,'Le Dragon',[106,126,152,26,371]),
   p274:{x:X(-8.65),y:Y(4.8),genre:'porte',sc:[274]},
-  sorciere:sa(-9.8,4.8,'La Sorcière',[324,356,98,358,105,112,39,142,194,215,368,382,289,'289b',396,'396e']),
+  sorciere:sa(-9.8,4.8,'La Sorcière',[324,356,98,358,112,39,142,194,215,368,382,289,'289b',396,'396e']),
   tresor:sa(-11,4.8,'Le trésor',[242,379,'379m',139,182,198,'198r','198m',387,400])
 });
 A.carte.liens.push(
@@ -2527,6 +2525,8 @@ function panneauDes(sc){
     anim?null:E.fin?panneauFin():bouton(d.apres||'Continuer',()=>aller(vers),{id:'continuer',class:'plein'})];
 }
 /* un choix peut dépendre d’un objet porté (ou absent) et de ce qui a déjà été fait */
+/* le choix existe-t-il en principe, avant de regarder si l’on possède l’objet ? */
+const enPrincipe=c=>(!c.siFait||marque(c.siFait))&&!(c.sansFait&&marque(c.sansFait))&&(!c.siMemo||!!E.memo[c.siMemo])&&!(c.sansMemo&&E.memo[c.sansMemo]);
 const permis=c=>[].concat(c.si||[]).every(possede)&&![].concat(c.sans||[]).some(possede)&&(!c.siFait||marque(c.siFait))&&!(c.sansFait&&marque(c.sansFait))
   &&(!c.siMemo||!!E.memo[c.siMemo])&&!(c.sansMemo&&E.memo[c.sansMemo])&&(!c.cles||E.cles.length>=c.cles)&&(!c.moinsCles||E.cles.length<c.moinsCles);
 /* ---------- coffre à plusieurs serrures : on choisit des clés, on ne voit que le résultat ---------- */
@@ -2568,6 +2568,28 @@ function panneauPorte(sc){
     },{id:'tourner-cles',class:pleine?'plein':null,disabled:!pleine}):null,
       bouton('Enfoncer la porte',()=>aller(P.enfonce),{id:'enfoncer',class:'second'}))];
 }
+function lancerChoix(c){
+  if(c.jeter){ouvrirLancer(c.jeter);return;}
+  if(c.regles){ouvrirRegles(c.s);return;}
+  if(c.retirer)retirer(c.retirer);
+  if(c.payer){E.or-=c.payer;aller(c.s,[{t:'−'+c.payer+' pièces d’or'}]);return;}
+  if(c.chance){
+    const r=tester(),[vers,msg]=r.ok?c.chance.ok:c.chance.nok;
+    aller(vers,[{t:msg,mal:!r.ok}].concat(test?[{t:r.detail,test:true}]:[]));
+  }else if(c.fuite)fuir(c.fuite);
+  else aller(c.s,c.msg?[{t:c.msg}]:[]);
+}
+/* tout ce qui est dans le sac : on choisit un objet, le jeu dit seulement si cela sert à quelque chose */
+function ouvrirUsage(objets){
+  ouvrir(h('h2',null,'Utiliser un objet'),
+    h('div',{class:'choix-objets'},E.equip.map((o,i)=>bouton([imageObjet(o),h('span',null,o)],()=>{
+      const c=objets.find(x=>[].concat(x.si).includes(o)&&permis(x));
+      fermer();
+      if(c)lancerChoix(c);
+      else{E.effets=[{t:'Cela ne sert à rien ici.'}];commit();}
+    },{class:'abandon','data-i':i}))),
+    bouton('Ne rien utiliser',fermer,{id:'annuler',class:'second'}));
+}
 function panneauChoix(sc){
   const l=[];
   const cle=id=>E.sc+':'+id;
@@ -2595,18 +2617,11 @@ function panneauChoix(sc){
   }
   /* « grille » : les choix se rangent par deux quand l’écran en propose beaucoup */
   const range=sc.grille?h('div',{class:'grille'}):null;if(range)l.push(range);
-  (sc.choix||[]).filter(permis).forEach((c,i)=>{
-    const b=bouton(c.t,()=>{
-      if(c.jeter){ouvrirLancer(c.jeter);return;}
-      if(c.regles){ouvrirRegles(c.s);return;}
-      if(c.retirer)retirer(c.retirer);
-      if(c.payer){E.or-=c.payer;aller(c.s,[{t:'−'+c.payer+' pièces d’or'}]);return;}
-      if(c.chance){
-        const r=tester(),[vers,msg]=r.ok?c.chance.ok:c.chance.nok;
-        aller(vers,[{t:msg,mal:!r.ok}].concat(test?[{t:r.detail,test:true}]:[]));
-      }else if(c.fuite)fuir(c.fuite);
-      else aller(c.s,c.msg?[{t:c.msg}]:[]);
-    },{id:'choix-'+i,'data-vers':c.s||c.fuite||c.jeter||'chance',class:i===0&&sc.choix.length===1?'plein':null,
+  /* les choix qui demandent un objet se fondent en un seul bouton « Utiliser un objet », sans rien révéler */
+  const tous=sc.choix||[],objets=tous.filter(c=>c.si&&enPrincipe(c));let dit=false;
+  tous.filter(c=>c.si?(objets.length&&!dit&&(dit=true)):permis(c)).forEach((c,i)=>{
+    const b=c.si?bouton('Utiliser un objet',()=>ouvrirUsage(objets),{id:'utiliser-objet'})
+      :bouton(c.t,()=>lancerChoix(c),{id:'choix-'+i,'data-vers':c.s||c.fuite||c.jeter||'chance',class:i===0&&sc.choix.length===1?'plein':null,
       disabled:E.or<(c.or||c.payer||0)||E.repas<(c.repas||0)});
     if(range)range.append(b);else l.push(b);
   });
