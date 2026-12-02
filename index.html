@@ -4,15 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Montagne de Feu</title>
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b0e11">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Montagne">
-<link rel="apple-touch-icon" href="icone-180.png">
-<link rel="icon" type="image/png" href="icone-192.png">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=IM+Fell+English+SC&display=swap">
 <style>
 :root{
@@ -167,10 +158,11 @@ button.boire .vignette{width:46px;height:46px}
 .d i.on{background:#14161a}
 .d.roule{animation:roule .12s linear infinite alternate}
 @keyframes roule{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
-.assaut{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:3px 8px;align-items:center}
-.assaut span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
-.assaut b{font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
-.restent{font-size:12px;color:var(--doux)}
+.assaut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center}
+.assaut span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px}
+.assaut b{font-size:26px;text-align:right;font-variant-numeric:tabular-nums}
+.restent{font-size:24px;font-weight:700;color:var(--accent)}
+#assaut>span,#assaut2>span{font-size:21px;line-height:1.2}
 
 #atelier{position:fixed;inset:0;z-index:4;display:flex;justify-content:center;align-items:center;background:rgba(5,7,9,.5);padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .carte-depart{width:min(640px,100%);height:100%;max-height:460px;display:flex;flex-direction:column;gap:6px;background:rgba(16,20,24,.95);border:1.5px solid var(--trait);border-radius:12px;padding:6px 10px 8px}
@@ -247,6 +239,15 @@ li:last-child{border-bottom:0}
 /* colonne très étroite : trois boutons plus fins pour que la carte et le journal tiennent sur la même ligne */
 @container (max-width:230px){#haut{gap:3px}#carte,#sac,#journal{width:30px}#sac img,#carte img,#journal img{width:28px}#scores:has(b){min-width:74px;padding:2px 2px}#scores small{font-size:10px}#scores b{font-size:17px}}
 @media (max-height:340px){#actions .rangee>button{min-height:34px}}
+/* portrait : le nom tient toujours sur deux lignes, les trois potions ont la même hauteur */
+@media (orientation:portrait){.potions .pn{display:flex;align-items:center;justify-content:center;min-height:2.4em}}
+
+@media (orientation:portrait){
+.colonnes.fiche{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.colonnes.fiche>.pile{display:contents}
+.b-aventurier{order:1}.b-repas{order:2}.b-inventaire{order:3}.b-potions{order:4}.b-memoire{order:5}
+#fenetre:has(.fiche){width:100%}
+}
 
 </style>
 </head>
@@ -945,7 +946,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 26 · 02/12 08:00', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 27 · 02/12 09:30', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -2289,7 +2290,7 @@ function atelier(sc){
       h('div',{class:'recap'},ETAPES.map(([k])=>h('span',null,NOMS[k],' ',h('b',null,E.s[k].d)))),
       h('div',{class:'potions'},Object.entries(POTIONS).map(([k,p])=>{
         const prise=E.potions.includes(k);
-        return h('div',{class:'potion'},bouton([imagePotion(k),p.nom],
+        return h('div',{class:'potion'},bouton([imagePotion(k),h('span',{class:'pn'},p.nom)],
           ()=>{if(prise)E.potions.splice(E.potions.indexOf(k),1);else E.potions.push(k);commit();},
           {id:'pot-'+k,class:prise?'plein':null,'aria-pressed':String(prise),'aria-describedby':'effet-'+k,disabled:!prise&&E.potions.length>=2}),
           h('p',{id:'effet-'+k},p.effet));
@@ -2377,14 +2378,14 @@ function assaut(){
         c.arret={s:C.insensible.s};t.notes.push(C.insensible.msg);
       }else{
         const n=C.degats||2;
-        f.e-=n;t.cible='ennemi';t.notes.push('Vous '+(C.elle?'la':'le')+' blessez : −'+n+'.');t.chance=E.s.cha.a>0;
+        f.e-=n;t.cible='ennemi';t.notes.push('Vous '+(C.elle?'la':'le')+' blessez : −'+n+' Vie.');t.chance=E.s.cha.a>0;
         if(f.e<=0)abattre();
       }
     }else if(fc>fv){
       /* certains lieux tirent aux dés la gravité du coup reçu */
       const v=C.blessureDe?de():0,n=C.blessureDe?C.blessureDe[v]:2,lui=C.elle?'Elle':'Il';
       if(n){
-        t.cible='vous';t.notes.push((v?'Dé '+v+' : ':'')+(v?lui.toLowerCase():lui)+' vous blesse : −'+n+'.');
+        t.cible='vous';t.notes.push((v?'Dé '+v+' : ':'')+(v?lui.toLowerCase():lui)+' vous blesse : −'+n+' Vie.');
         blesser(n,t);compterCoup(C,c,t);
       }else t.notes.push('Dé '+v+' : vous parez son coup.');
     }else t.notes.push('Coups esquivés.');
@@ -2392,7 +2393,7 @@ function assaut(){
     /* le souffle de feu s’ajoute à chaque assaut tant que la bête est debout */
     if(C.souffle&&!c.fini&&!c.arret){
       const v=de();
-      if(v<=C.souffle.max){E.s.end.a-=1;t.flamme=E.s.cha.a>0;t.notes.push(C.souffle.nom+' ('+v+') : −1.');}
+      if(v<=C.souffle.max){E.s.end.a-=1;t.flamme=E.s.cha.a>0;t.notes.push(C.souffle.nom+' ('+v+') : −1 Vie.');}
       else t.notes.push(C.souffle.nom+' ('+v+') : esquivé.');
     }
     /* un second adversaire frappe aussi : on peut seulement parer son coup */
@@ -2400,7 +2401,7 @@ function assaut(){
       const ja=des(2),jb=des(2),a=somme(ja)+E.s.hab.a+bonus,b=somme(jb)+C.appui.h;
       const u={nom:C.appui.nom,jv:ja,jc:jb,fv:a,fc:b,chance:false,bouclier:false,notes:[],cible:null};
       c.tour2=u;
-      if(b>a){u.cible='vous';u.notes.push('Il vous blesse : −2.');blesser(2,u);}
+      if(b>a){u.cible='vous';u.notes.push('Il vous blesse : −2 Vie.');blesser(2,u);}
       else u.notes.push('Vous parez son coup.');
     }
     if(E.s.end.a+enReserve(t)<=0){mort();cause(f.nom);}
@@ -2446,16 +2447,15 @@ function panneauCombat(sc){
   if(D&&!c.fini&&!c.decision&&(c.n||0)>=D.apres)tete.append(h('span',{class:'accent',id:'decision'},D.indice));
   const resultat=t?h('div',{class:'bloc',id:'assaut'},
     h('div',{class:'assaut'},
-      h('span',null,'Vous'),faces(t.jv),h('b',null,anim?'…':t.fv),
-      h('span',null,sc.combat.elle?'Elle':'Lui'),faces(t.jc),h('b',null,anim?'…':t.fc)),
+      h('span',null,'Vous'),h('b',null,anim?'…':t.fv),
+      h('span',null,sc.combat.elle?'Elle':'Lui'),h('b',null,anim?'…':t.fc)),
     anim?null:notes(t),
-    !anim&&t.deb?faces([t.deb]):null,
     c.note&&!anim?h('span',{class:'accent fort'},c.note):null):null;
   const u=c.tour2;
   /* le second adversaire tient en quelques lignes pour que les boutons restent visibles */
   const second=u&&!anim?h('div',{class:'bloc',id:'assaut2'},
     h('div',{class:'entre'},h('span',{class:'fort'},'L’autre'),h('span',null,u.fv+' contre '+u.fc)),
-    notes(u),u.deb?faces([u.deb]):null):null;
+    notes(u)):null;
   const actions=[];
   if(c.fini){
     actions.push(bouton('Continuer',()=>aller(sc.combat.victoire),{id:'continuer',class:'plein'}));
@@ -2728,13 +2728,13 @@ function ouvrirFiche(){
     .concat(E.cles.map(k=>h('li',{class:'cle'},vignette('cle_'+k),h('span',null,symbole(k),'Clé '+SYMBOLES[k][0]))));
   ouvrir(bas,h('div',{class:'colonnes fiche'},
     h('div',{class:'pile'},
-      h('div',{class:'bloc'},h('h2',null,'Potions'),
+      h('div',{class:'bloc b-potions'},h('h2',null,'Potions'),
         E.potions.length?E.potions.map(k=>bouton([imagePotion(k),h('span',null,'Boire : '+POTIONS[k].nom+' ('+NOMS[POTIONS[k].score]+')')],()=>ouvrirPotion(k),{id:'boire-'+k,class:'boire',disabled:bloquee})):h('span',{class:'petit'},'Plus de potion.')),
-      h('div',{class:'bloc'},h('h2',null,'Aventurier'),h('ul',null,['hab','end','cha'].map(k=>h('li',{class:'entre'},h('span',null,NOMS[k]),h('span',null,h('b',{id:'fiche-'+k},Math.max(0,E.s[k].a)),h('span',{class:'petit'},' / '+E.s[k].d)))))),
-      h('div',{class:'bloc'},h('div',{class:'compte'},vignette('provisions'),h('span',null,'Repas'),h('b',{id:'fiche-repas'},E.repas)),h('div',{class:'compte'},vignette('pieces-or'),h('span',null,'Pièces d’or'),h('b',{id:'fiche-or'},E.or)),
+      h('div',{class:'bloc b-aventurier'},h('h2',null,'Aventurier'),h('ul',null,['hab','end','cha'].map(k=>h('li',{class:'entre'},h('span',null,NOMS[k]),h('span',null,h('b',{id:'fiche-'+k},Math.max(0,E.s[k].a)),h('span',{class:'petit'},' / '+E.s[k].d)))))),
+      h('div',{class:'bloc b-repas'},h('div',{class:'compte'},vignette('provisions'),h('span',null,'Repas'),h('b',{id:'fiche-repas'},E.repas)),h('div',{class:'compte'},vignette('pieces-or'),h('span',null,'Pièces d’or'),h('b',{id:'fiche-or'},E.or)),
         h('span',{class:'petit'},'On ne mange que lorsqu’un lieu le propose.')),
-      Object.keys(E.memo).length?h('div',{class:'bloc'},h('h2',null,'Mémoire'),h('ul',null,Object.keys(E.memo).map(k=>h('li',null,A.memos[k])))):null),
-    h('div',{class:'bloc'},h('h2',null,'Inventaire ('+porte.length+')'),h('ul',{id:'fiche-equip',class:'objets'},porte))),
+      Object.keys(E.memo).length?h('div',{class:'bloc b-memoire'},h('h2',null,'Mémoire'),h('ul',null,Object.keys(E.memo).map(k=>h('li',null,A.memos[k])))):null),
+    h('div',{class:'bloc b-inventaire'},h('h2',null,'Inventaire ('+porte.length+')'),h('ul',{id:'fiche-equip',class:'objets'},porte))),
     sauvegardeOk?null:h('span',{class:'mal'},'Sauvegarde impossible sur cet appareil : la partie sera perdue à la fermeture.'),version);
 }
 /* les règles, montrées avant de préparer le départ ; **…** marque les mots en gras */
