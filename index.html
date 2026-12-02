@@ -246,6 +246,7 @@ li:last-child{border-bottom:0}
 #journal-texte:focus{border-style:solid;border-color:#5a2410}
 /* colonne très étroite : trois boutons plus fins pour que la carte et le journal tiennent sur la même ligne */
 @container (max-width:230px){#haut{gap:3px}#carte,#sac,#journal{width:30px}#sac img,#carte img,#journal svg{width:28px}#scores:has(b){min-width:74px;padding:2px 2px}#scores small{font-size:10px}#scores b{font-size:17px}}
+@media (max-height:340px){#actions .rangee>button{min-height:34px}}
 
 </style>
 </head>
@@ -944,7 +945,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 23 · 01/12 22:59', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 24 · 01/12 23:25', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -1940,8 +1941,8 @@ Object.assign(A.scenes,{
   '289b':{img:'p289b',nom:'La Sorcière brisée',indice:['« Mon livre ! » Elle se traîne vers la porte.'],combat:{ennemis:sorciere(7,12),victoire:396,elle:true}},
 
   /* ---------- la porte et le coffre ---------- */
-  396:{img:'p396',nom:'La porte aux deux serrures',indice:['Aucune clé alentour.'],
-    choix:[{t:'Essayer deux de vos clés',s:242,cles:2},{t:'Enfoncer la porte',s:'396e',moinsCles:2}]},
+  396:{img:'p396',nom:'La porte aux deux serrures',porteCles:{cles:['lune','etoile'],vers:242,enfonce:'396e'},
+    choix:[{t:'Essayer deux de vos clés',s:242},{t:'Enfoncer la porte',s:'396e'}]},
   '396e':{img:'p396',nom:'La porte enfoncée',effets:{end:-5},indice:['La porte cède, mais vous êtes meurtri.'],choix:[va('Entrer',242)]},
   242:{img:'p242',nom:'La salle du coffre',indice:['Un coffre à trois serrures. Un grondement monte à votre approche.'],
     choix:[va('Essayer des clés',139),{t:'Frapper le coffre',
@@ -2548,6 +2549,25 @@ function panneauCoffre(){
       aller(A.coffre.sommes[pris.reduce((t,k)=>t+A.coffre.valeurs[k],0)]);
     },{id:'tourner-cles',class:pleine&&!deja?'plein':null,disabled:!pleine||deja})];
 }
+/* porte à deux serrures : il faut les deux bonnes clés, elles se perdent dans la serrure ; on peut réessayer ou enfoncer la porte */
+function panneauPorte(sc){
+  const P=sc.porteCles,pris=(E.serrures||[]).filter(k=>E.cles.includes(k)),pleine=pris.length===P.cles.length;
+  return [h('div',{class:'bloc'},h('span',{id:'coffre-consigne'},E.cles.length?'Deux serrures. Choisissez '+P.cles.length+' clés ('+pris.length+' / '+P.cles.length+').':'Deux serrures, et vous n’avez aucune clé.')),
+    E.cles.length?h('div',{class:'grille',id:'coffre-cles'},E.cles.map(k=>{
+      const on=pris.includes(k);
+      return bouton([vignette('cle_'+k),h('span',null,SYMBOLES[k][0])],()=>{E.serrures=on?pris.filter(x=>x!==k):pris.concat(k);commit();},
+        {id:'serrure-'+k,class:'serrure'+(on?' plein':''),'aria-pressed':String(on),disabled:!on&&pleine});
+    })):null,
+    h('div',{class:'rangee'},E.cles.length?bouton('Tourner les clés',()=>{
+      if(P.cles.every(k=>pris.includes(k))){
+        for(const k of P.cles)E.cles.splice(E.cles.indexOf(k),1);
+        aller(P.vers,[{t:'Les clés tournent, puis se brisent dans les serrures.'}]);
+      }else{
+        E.serrures=[];E.effets=[{t:'Les clés ne tournent pas : la porte reste fermée.',mal:true}];commit();
+      }
+    },{id:'tourner-cles',class:pleine?'plein':null,disabled:!pleine}):null,
+      bouton('Enfoncer la porte',()=>aller(P.enfonce),{id:'enfoncer',class:'second'}))];
+}
 function panneauChoix(sc){
   const l=[];
   const cle=id=>E.sc+':'+id;
@@ -2974,6 +2994,7 @@ function rendre(){
   else if(sc.des)contenu=panneauDes(sc);
   else if(sc.jeu)contenu=panneauJeu(sc);
   else if(sc.coffre)contenu=panneauCoffre();
+  else if(sc.porteCles)contenu=panneauPorte(sc);
   else contenu=panneauChoix(sc);
   if(sc.recit){ind.hidden=true;contenu=[h('div',{class:'bloc recit',id:'recit'},h('h1',null,sc.titre),(sc.indice||[]).map(t=>h('p',null,t))),contenu];}
   $('actions').classList.toggle('combat',!!E.combat&&!E.fin);
