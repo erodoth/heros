@@ -54,7 +54,8 @@ h2{font-size:18px}
 .carte-tete h2{margin-right:auto;color:#5a2410;font:30px/1 var(--plume)}
 .carte-tete button.plein{background:#3b2a15;border-color:#3b2a15;color:#f3e4bd}
 .legende{display:flex;align-items:center;gap:7px;font:19px var(--plume)}
-.legende i{width:17px;height:17px;border-radius:50%;border:2px solid #8c1c12;background:radial-gradient(circle,#8c1c12 0 3.5px,transparent 4px)}
+.legende i{width:17px;height:17px;border-radius:50%;border:2px solid #8c1c12;position:relative}
+.legende i::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:9px;background:#8c1c12;transform:translate(-50%,-50%);clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%)}
 #defile{flex:1;min-height:0;display:flex;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #plan{display:block;flex:none;margin:auto;font-family:var(--plume);fill:none;stroke-linecap:round;stroke-linejoin:round}
 #plan .hachure{stroke:#3a2a14;stroke-width:.8;opacity:.75}
@@ -963,7 +964,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 28 · 02/12 19:35', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 29 · 03/12 17:20', scenes, debut:'veillee',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -2051,6 +2052,7 @@ function noter(c,sc){
     if(!c.vus.includes(p))c.vus.push(p);
     if(i){const k=[trajet[i-1],p].sort().join('|');if(!c.liens.includes(k))c.liens.push(k);}
   });
+  if(trajet.length>1)c.avant=trajet[trajet.length-2];else if(!c.ici)c.avant=null;
   c.ici=l;
 }
 
@@ -2159,7 +2161,7 @@ function aller(id,messages){
   let saut=!!s.saut;
   while(s.passe){arrivee.push({t:s.msg});id=s.passe;s=A.scenes[id];saut=saut||!!s.saut;E.trace.push(id);}
   E.trace=E.trace.slice(-12);
-  if(saut)E.carte.ici=null;
+  if(saut){E.carte.ici=null;E.carte.avant=null;}
   noter(E.carte,id);
   if(s.renouvelle)delete E.fait[id+':repas'];
   if(id===379)E.fait['coffre-frappe']=true;
@@ -2803,7 +2805,22 @@ function dessinerCarte(){
   const cadrer=(x,y,l,ht)=>{boite[0]=Math.min(boite[0],x-l);boite[1]=Math.min(boite[1],y-ht);boite[2]=Math.max(boite[2],x+l);boite[3]=Math.max(boite[3],y+ht);};
   const trait=(points,classe,graine,ampli=1,att={})=>s('path',Object.assign({d:tremble(points,ampli,graine),class:classe},att));
   const rond=(x,y,r,classe,graine)=>trait(Array.from({length:15},(_,i)=>{const t=i/14*Math.PI*2-1.9;return [x+r*Math.cos(t),y+r*Math.sin(t)];}),classe,graine,.7);
-  const repere=(x,y,g)=>g.append(rond(x,y,15,'marque','ici'),rond(x,y,11,'marque fine','ici2'),s('circle',{cx:x,cy:y,r:5.5,class:'point'}));
+  /* cap : sens du dernier pas sur la carte (du lieu précédent vers celui-ci) ; sans pas connu, un simple point */
+  const cap=id=>{
+    if(!c.avant||c.avant===id||!C.lieux[c.avant])return null;
+    const lien=C.liens.find(([a,b])=>(a===c.avant&&b===id)||(b===c.avant&&a===id));
+    let pts=[pos(c.avant),pos(id)];
+    if(lien){const m=(lien[2]||[]).map(([x,y])=>[x*PX,y*PY]);pts=[pos(lien[0]),...m,pos(lien[1])];if(lien[0]!==c.avant)pts.reverse();}
+    const [u,v]=pts[pts.length-2],[a,b]=pts[pts.length-1],n=Math.hypot(a-u,b-v);
+    return n?[(a-u)/n,(b-v)/n]:null;
+  };
+  const repere=(x,y,g,id)=>{
+    g.append(rond(x,y,15,'marque','ici'),rond(x,y,11,'marque fine','ici2'));
+    const d=cap(id);
+    if(!d)return g.append(s('circle',{cx:x,cy:y,r:5.5,class:'point'}));
+    const [dx,dy]=d,px=-dy,py=dx;
+    g.append(s('path',{d:'M'+(x+dx*9)+' '+(y+dy*9)+'L'+(x-dx*6+px*6.5)+' '+(y-dy*6+py*6.5)+'L'+(x-dx*2.5)+' '+(y-dy*2.5)+'L'+(x-dx*6-px*6.5)+' '+(y-dy*6-py*6.5)+'Z',class:'point'}));
+  };
   /* un passage aperçu mais pas encore emprunté : pointillés et point d’interrogation */
   const amorce=(id,dx,dy)=>{
     const [x,y]=pos(id),n=Math.hypot(dx,dy),L=C.lieux[id].genre==='salle'?64:46,bx=x+dx/n*L,by=y+dy/n*L;
@@ -2838,7 +2855,7 @@ function dessinerCarte(){
       const m=l.nom.split(' '),moitie=l.nom.length>10&&m.length>1?Math.ceil(m.length/2):m.length;
       const lignes=[m.slice(0,moitie).join(' '),m.slice(moitie).join(' ')].filter(Boolean);
       lignes.forEach((t,i)=>g.append(s('text',{x,y:y+5.5+(i-(lignes.length-1)/2)*17,class:t.length>=8?'nom long':'nom'},t)));
-      if(ici)repere(x+36,y-27,g);
+      if(ici)repere(x+36,y-27,g,id);
       cadrer(x,y,52,42);
     }else{
       if(l.genre==='porte'){
@@ -2847,7 +2864,7 @@ function dessinerCarte(){
           trait([[x,y-11],[x,y+11]],'detail',id+'q',.4),
           s('path',{d:'M'+(x-9)+' '+(y+1)+'h6M'+(x+3)+' '+(y+1)+'h6',class:'ferrure'}));
       }else g.append(rond(x,y,11,'forme',id),rond(x,y,7.5,'detail',id+'o'));
-      if(ici)repere(x,y,g);
+      if(ici)repere(x,y,g,id);
       if(l.nom){const [dx,dy]=l.dit||[0,32],e=ici?6:0;g.append(s('text',{x:x+dx+Math.sign(dx)*e,y:y+dy+(dx?0:2+Math.sign(dy)*e),class:'nom dehors'},l.nom));cadrer(x+dx,y+dy-5,48,14);}
       cadrer(x,y,20,20);
     }
