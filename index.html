@@ -795,7 +795,9 @@ const ecoute = (r,son) => ({genre:'ecoute', t:'Écouter à la porte', r, son});
 const suite = s => [va('Continuer',s)];
 
 const scenes = {
-  veillee:{img:'veillee', recit:true, nom:'Veillée au village', titre:'La Sorcière de la Montagne de Feu',
+  accueil:{img:'accueil', recit:true, nom:'Accueil', titre:'La Sorcière Écarlate', indice:[],
+    choix:[{t:'Commencer l’aventure',s:'veillee'}]},
+  veillee:{img:'veillee', recit:true, nom:'Veillée au village', titre:'La Sorcière Écarlate',
     indice:['Au village, on raconte que…',
       '• beaucoup sont partis, très peu sont revenus ;',
       '• le trésor dort dans un coffre fermé, dont des créatures gardent les clés ;',
@@ -964,7 +966,7 @@ const carte={
 
 return {
   carte,
-  id:'mdf-zone1', version:'Version 29 · 03/12 17:20', scenes, debut:'veillee',
+  id:'mdf-zone1', version:'Version 30 · 03/12 17:32', scenes, debut:'accueil',
   equipement:['Épée','Bouclier','Armure de cuir','Sac à dos','Lanterne'],
   nonAbandonnable:['Lanterne'], arme:'Épée', autresArmes:['Ciseau à lame d’argent'],
   bouclier:'Bouclier au croissant', repas:10, or:1,
@@ -2052,7 +2054,7 @@ function noter(c,sc){
     if(!c.vus.includes(p))c.vus.push(p);
     if(i){const k=[trajet[i-1],p].sort().join('|');if(!c.liens.includes(k))c.liens.push(k);}
   });
-  if(trajet.length>1)c.avant=trajet[trajet.length-2];else if(!c.ici)c.avant=null;
+  if(trajet.length>1)c.avant=trajet[trajet.length-2];else if(!c.ici)delete c.avant;
   c.ici=l;
 }
 
